@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-11-30';
+var APP_BUILD = '2026-12-01';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -329,6 +329,14 @@ input,textarea,select{user-select:text!important;-webkit-user-select:text!import
 .exc{text-align:center;padding:8px 4px;margin:0}.exc.lock{opacity:.55}.exf{font-size:18px}.exs{font-size:26px;color:#3a7a3a}
 .exr{margin:6px 0;font-size:15px}.exr.ok{border-left:5px solid #4fc35a}.exr.ng{border-left:5px solid #e0533c}.exa{color:#2a6ad0}
 .exw{color:#d0442c;text-decoration:line-through;font-size:16px}
+
+.cburst{position:absolute;font-size:22px;pointer-events:none;transform:translate(-50%,-50%);animation:cb .85s ease-out forwards;z-index:20}
+@keyframes cb{to{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.4);opacity:0}}
+.cflash{position:absolute;inset:0;background:#fff8d0;pointer-events:none;animation:cf .5s ease-out forwards;z-index:19}@keyframes cf{from{opacity:.8}to{opacity:0}}
+.rmap{text-align:center}.rmtabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.rmtabs button{font-size:20px;padding:6px 0;border:3px solid #2c1e38;border-radius:10px;background:#fff8e6}.rmtabs button.on{background:#ffd54a}
+.rmbar{height:10px;background:#e8dcc4;border-radius:6px;margin:4px 0;overflow:hidden}.rmbar div{height:100%;background:#6cbf4a}
+.rmgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}.rmc{min-height:70px;border:3px solid #2c1e38;border-radius:12px;background:#d6efb5;padding:4px 2px;display:flex;flex-direction:column;justify-content:center;gap:2px;font-size:13px}
+.rmc b{font-size:13px}.rmc small{font-size:12px}.rmc i{font-style:normal;font-size:12px;color:#5a3a1a}.rmc.fog{background:#2c2c2a;color:#888;font-size:26px}.rmc.cur{background:#fff2a8}.rmc.hub{box-shadow:inset 0 0 0 3px #6cbf4a}.rmc.vil{background:#ffd9a0;min-height:56px}
 </style></head>
 <body>
 <div id="app">
@@ -940,7 +948,7 @@ async function throwOrb(){
  $('#foeImg').style.transform='scale(.1)';$('#foeImg').style.opacity=0;await sleep(400);
  const per=Math.pow(B.cp,1/3);let k=0;
  for(;k<3;k++){P_(`<div class="msg">${'💓'.repeat(k+1)} 흔들흔들…</div>`);o.classList.remove('shake');void o.offsetWidth;o.classList.add('shake');await sleep(800);if(Math.random()>per)break}
- if(k===3){o.style.filter='drop-shadow(0 0 12px #ffe680)';await sleep(300);o.remove();return caught()}
+ if(k===3){o.style.filter='drop-shadow(0 0 12px #ffe680)';P_(`<div class="msg">딸깍! 잡았다! ✨</div>`);try{catchBurst()}catch(e){}await sleep(700);o.remove();return caught()}
  o.remove();$('#foeImg').style.transform='';$('#foeImg').style.opacity=1;
  P_(`<div class="msg">앗! 구슬에서 빠져나왔어요!</div>`);await sleep(900);await foeAttack();if(!alive())return;msg('문제를 맞혀 체력을 더 깎고 다시 던져 봐요.',menu,1500);
 }
@@ -2781,5 +2789,70 @@ CFG_DEF.dupKeep=true;if(CFG.dupKeep===undefined)CFG.dupKeep=true;
 CFG_DEF.dupMax=3;if(CFG.dupMax===undefined)CFG.dupMax=3;
 if(typeof CFG_INFO!=='undefined')CFG_INFO.push(['dupKeep','잡은 바르미도 다시 데려오기','b','켜면 이미 잡은 바르미도 한 마리 더 데려와요(별명으로 구별). 끄면 성장 사탕 1개로 바뀌어요.']);
 if(typeof CFG_INFO!=='undefined')CFG_INFO.push(['dupMax','같은 바르미 최대 마리 수','n','같은 바르미를 이만큼 가지고 있으면, 더 잡을 때는 성장 사탕이 돼요. (반짝이는 바르미는 늘 데려와요)',1,10]);
+
+/* ===================== 1차: 출현 다양화 · 잡기 연출 · 입구 안내 · 지역 지도 ===================== */
+Object.assign(CFG_DEF,{unseenBoost:2.5,normPity:10});
+for(const k of['unseenBoost','normPity'])if(CFG[k]===undefined)CFG[k]=CFG_DEF[k];
+if(typeof CFG_INFO!=='undefined')CFG_INFO.push(['unseenBoost','안 만난 바르미 우선(배)','n','아직 못 만난 바르미가 이만큼 더 잘 나와요. 1이면 똑같이 나와요.',1,5],['normPity','보통 이상 보장(마리)','n','흔한 바르미만 이만큼 연달아 나오면 다음에는 보통 이상이 꼭 나와요. 0이면 끄기.',0,30]);
+
+/* --- 출현: 흔함 비율 조금 낮추기, 안 만난 친구 우선, 방금 나온 몬 피하기, 보통 이상 보장 --- */
+const RW2=[7,5,2,.6];
+rarePick=function(x,y){const P=(A_().pool||['f1','f2','f3','f4','f5','f6','f7','f8']).filter(k=>rareOk(k,x,y));if(!P.length)return 'n2';
+ SV.rp=SV.rp||0;SV.np=SV.np||0;SV.lastSp=SV.lastSp||[];
+ const rr=k=>SP[k].rar||0,rares=P.filter(k=>rr(k)>=2);
+ const done=k=>{SV.lastSp=[k].concat(SV.lastSp.filter(s=>s!==k)).slice(0,2);if(rr(k)>=2)SV.rp=0;else SV.rp++;if(rr(k)>=1)SV.np=0;else SV.np++;return k};
+ if(CFG.rarePity&&rares.length&&SV.rp>=CFG.rarePity)return done(pick(rares));
+ const norm=P.filter(k=>rr(k)>=1);if(CFG.normPity&&norm.length&&SV.np>=CFG.normPity)return done(pick(norm));
+ let C=P.length>2?P.filter(k=>!SV.lastSp.includes(k)):P;if(!C.length)C=P;
+ const w=C.map(k=>{const r=rr(k);let v=RW2[r]*(r>=2?CFG.rare:1);if(!(SV.dex[k]||{}).seen)v*=Math.max(1,Number(CFG.unseenBoost)||1);return v});
+ let n=Math.random()*w.reduce((a,b)=>a+b,0);for(let i=0;i<C.length;i++){n-=w[i];if(n<=0)return done(C[i])}return done(C[C.length-1])};
+
+/* --- 잡기: 딸깍! + 반짝이 (희귀할수록 많이) --- */
+function catchBurst(){const fx=$('#fx'),r=$('#foeWrap').getBoundingClientRect(),b=$('#bField').getBoundingClientRect();if(!fx)return;
+ const rar=(SP[B.sp]||{}).rar||0,n=[8,12,18,26][rar]+(B.shiny?10:0),cx0=r.left-b.left+r.width/2,cy0=r.top-b.top+r.height*.6;
+ for(let i=0;i<n;i++){const s=document.createElement('div');s.className='cburst';s.textContent=rar>=2||B.shiny?(i%3?'✨':'⭐'):'✨';
+  const a=Math.random()*Math.PI*2,d=40+Math.random()*(60+rar*25);s.style.left=cx0+'px';s.style.top=cy0+'px';s.style.setProperty('--dx',Math.cos(a)*d+'px');s.style.setProperty('--dy',Math.sin(a)*d+'px');fx.appendChild(s);setTimeout(()=>s.remove(),900)}
+ if(rar>=2||B.shiny){const f=document.createElement('div');f.className='cflash';fx.appendChild(f);setTimeout(()=>f.remove(),500)}}
+
+/* --- 다녀간 곳 기록 --- */
+function seenA(){SV.seenA=SV.seenA||{};if(!SV.seenA._init){for(const k in (SV.maps||{}))SV.seenA[k]=1;SV.seenA._init=1}return SV.seenA}
+{const _sa=setArea;setArea=function(id){const r=_sa.apply(this,arguments);try{seenA()[id]=1}catch(e){}return r}}
+
+/* --- 입구: 지역마다 다른 문 + 반짝이는 길 + 가까이 가면 큰 이름표 --- */
+const GATE={forest:['#7a4e24','#a8743c'],town:['#6d6a73','#f2c94c'],desert:['#b8894a','#e6c27a'],castle:['#5f5e66','#9a98a3']};
+function regKey(id){const A=AREAS[id]||{};if(A.reg)return A.reg;if(A.town)return 'town';if(id==='village')return 'village';return 'forest'}
+exitLabels=function(){
+ if(merchantOn()&&areaId()==='forest'){for(const d of A_().deco||[])if(d[4]==='merchant'){const x=d[0]*TS+TS/2,y=d[1]*TS-TS*.95;cx.font=`${TS*.3}px Jua`;cx.textAlign='center';const s='🧳 떠돌이 상인',w=cx.measureText(s).width+TS*.3;cx.fillStyle='rgba(40,30,50,.72)';cx.fillRect(x-w/2,y-TS*.25,w,TS*.42);cx.fillStyle='#ffe9a8';cx.fillText(s,x,y+TS*.06)}}
+ const now=performance.now(),pulse=.35+.25*Math.sin(now/300);cx.textAlign='center';
+ for(const e of A_().exits||[]){const ix=e.x===0?1:e.x===MW-1?-1:0,iy=e.y===0?1:e.y===MH-1?-1:0;
+  for(let i=0;i<3;i++){const tx=e.x+ix*i,ty=e.y+iy*i;if(tx<0||ty<0||tx>=MW||ty>=MH)break;cx.fillStyle=`rgba(255,226,120,${pulse*(1-i*.28)})`;cx.fillRect(tx*TS+TS*.12,ty*TS+TS*.12,TS*.76,TS*.76)}
+  const [pc,tc]=GATE[regKey(e.to)]||GATE[regKey(areaId())]||GATE.forest,gx=e.x*TS,gy=e.y*TS;cx.fillStyle=pc;
+  if(iy){cx.fillRect(gx-TS*.45,gy+TS*.05,TS*.18,TS*.9);cx.fillRect(gx+TS*1.27,gy+TS*.05,TS*.18,TS*.9);cx.fillStyle=tc;cx.fillRect(gx-TS*.5,gy+(iy>0?TS*.05:TS*.75),TS*2,TS*.18)}
+  else{cx.fillRect(gx+TS*.05,gy-TS*.45,TS*.9,TS*.18);cx.fillRect(gx+TS*.05,gy+TS*1.27,TS*.9,TS*.18);cx.fillStyle=tc;cx.fillRect(gx+(ix>0?TS*.05:TS*.75),gy-TS*.5,TS*.18,TS*2)}
+  const near=Math.max(Math.abs(M.px-e.x),Math.abs(M.py-e.y))<=4,lock=gateLocked(e),known=seenA()[e.to];
+  const t=(iy>0?'▲ ':iy<0?'▼ ':ix>0?'◀ ':'▶ ')+(known?AREAS[e.to].n.split(' (')[0]:'❓ 새로운 곳')+(lock?' 🔒':'');
+  const lx=(e.x+ix*2.2)*TS+TS/2,ly=(e.y+iy*2.2)*TS+TS*.55,fs=near?TS*.46:TS*.32;cx.font=`${fs}px Jua`;const w=cx.measureText(t).width+TS*.4;
+  cx.fillStyle=near?'rgba(255,248,225,.95)':'rgba(44,30,56,.6)';cx.fillRect(lx-w/2,ly-fs*1.05,w,fs*1.45);if(near){cx.strokeStyle='#2c1e38';cx.lineWidth=TS*.05;cx.strokeRect(lx-w/2,ly-fs*1.05,w,fs*1.45)}
+  cx.fillStyle=near?'#2c1e38':'#fff';cx.fillText(t,lx,ly)}};
+
+/* --- 지역 지도: 가 본 곳만 보이고 나머지는 까맣게, 쉼터 1곳만 순간 이동 --- */
+const RMAP=[['forest','🌲 받침 숲',['trail','wetland','cave','hill','spring','forest'],'wetland',()=>FOREST_SP,'forest'],
+ ['town','🏙️ 맞춤법 거리',['road','plaza','market','school','library','post','tower'],'plaza',()=>TOWN_SP,'tower'],
+ ['desert','🏜️ 띄어쓰기 사막',['dr1','dr2','dr3','dr4','dr5','dr6','dr7'],'dr2',()=>(REGIONS2.desert||{}).list||[],'dr7'],
+ ['castle','🏰 문장 성',['cs1','cs2','cs3','cs4','cs5','cs6','cs7'],'cs2',()=>(REGIONS2.castle||{}).list||[],'cs7']];
+let RM_TAB=null;
+worldScr=function(t){const S=seenA(),cur=regKey(areaId());if(t)RM_TAB=t;if(!RM_TAB||!RMAP.find(r=>r[0]===RM_TAB))RM_TAB=RMAP.find(r=>r[0]===cur)?cur:'forest';
+ const R=RMAP.find(r=>r[0]===RM_TAB),[k,name,areas,hub,spf,bossA]=R,sp=spf(),got=sp.filter(s=>(SV.dex[s]||{}).caught).length,vis=areas.filter(a=>S[a]).length;
+ const onMap=$('#mapS').classList.contains('on');
+ const cell=a=>{if(!S[a])return `<div class="rmc fog">?</div>`;const A=AREAS[a],pool=(A.pool||[]).filter(s=>SP[s]),seen=pool.filter(s=>(SV.dex[s]||{}).seen).length,all=pool.length&&pool.every(s=>(SV.dex[s]||{}).caught);
+  const mark=(a===bossA?'👑':'')+(all?'⭐':pool.length&&seen<pool.length?'❗':''),here=a===areaId(),tp=a===hub&&onMap&&!here;
+  return `<div class="rmc ${here?"cur":""} ${a===hub?'hub':''}" ${tp?`onclick="rmGo('${a}')"`:''}><b>${esc(A.n)}</b><small>${mark} ${pool.length?seen+'/'+pool.length:''}</small>${here?'<i>🙂 나</i>':a===hub?'<i>🏕 쉼터'+(tp?' · 이동':'')+'</i>':''}</div>`};
+ const cells=areas.map(cell);cells.splice(Math.min(4,cells.length),0,`<div class="rmc vil" ${onMap&&areaId()!=='village'?`onclick="rmGo('village')"`:''}><b>🏡 바른글 마을</b>${areaId()==='village'?'<i>🙂 나</i>':''}</div>`);
+ ov(`<div class="card rmap"><div class="rmtabs">${RMAP.map(r=>{const op=r[2].some(a=>S[a]);return `<button class="${r[0]===RM_TAB?'on':''}" onclick="${op?`worldScr('${r[0]}')`:`toast('아직 가 보지 않은 지역이에요')`}">${op?r[1].split(' ')[0]:'🔒'}</button>`}).join('')}</div>
+ <div style="font-size:19px;margin:6px 0 2px">${name}</div><div class="rmbar"><div style="width:${Math.round(vis/areas.length*100)}%"></div></div>
+ <div class="small">탐험 ${vis}/${areas.length}곳 · 바르미 ${got}/${sp.length}마리</div>
+ <div class="rmgrid">${cells.join('')}</div><div class="small">⭐ 다 잡음 · ❗ 못 만난 몬 · 👑 대장 · 🏕 쉼터만 순간 이동</div>
+ <button class="btn w sm" onclick="ovOff()">닫기</button></div>`)};
+function rmGo(a){ovOff();if(busy)return;const s=tSpot(a);goArea(a,s[0],s[1])}
 </script>
 </body></html>
