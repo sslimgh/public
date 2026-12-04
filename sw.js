@@ -1,6 +1,6 @@
 /* 바른글 원정대 앱 — 크게 바뀌면 아래 번호를 올려요 (휴대폰이 새 버전을 받아요) */
-const CACHE='bareungeul-v2026-12-03-8';
-const FILES=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
+const CACHE='bareungeul-v2026-12-04-2';
+const FILES=['./','./index.html','./manifest.webmanifest','./icon2-192.png','./icon2-512.png','./icon2-mask-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).catch(()=>{}))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(K=>Promise.all(K.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 /* 게임 화면은 인터넷 먼저(새 버전 바로), 안 되면 저장해 둔 것. 서버(Apps Script) 요청은 건드리지 않아요 */
