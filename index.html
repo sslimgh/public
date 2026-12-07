@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-07';
+var APP_BUILD = '2026-12-07-2';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -558,6 +558,19 @@ input,textarea,select{user-select:text!important;-webkit-user-select:text!import
 @keyframes twFl{0%{opacity:0}35%{opacity:.95}100%{opacity:0}}
 #scene.twboss .scnBg{filter:hue-rotate(-40deg) saturate(1.3) brightness(.85)}
 .rar.rL{background:linear-gradient(90deg,#ffd0e0,#fff0a0,#c8e0ff);color:#5a2a7a;font-weight:bold;box-shadow:0 0 6px #e8b0ff}
+/* 🔺 속성 상성 */
+.affc{display:inline-block;font-size:11px;padding:1px 6px;border-radius:8px;margin-left:4px;vertical-align:middle;white-space:nowrap}
+.affc.up{background:#e3f7dc;color:#2a7a1a;border:1px solid #7cc66a}.affc.dn{background:#fde4e0;color:#b0392b;border:1px solid #e89a8c}
+.afftip{font-size:13px;line-height:1.4;background:#fff7e0;border:2px solid #f0c060;border-radius:12px;padding:5px 8px;margin-bottom:6px;text-align:center;word-break:keep-all;cursor:pointer}
+.afftip.up{background:#ecfbe6;border-color:#8ad07a}.afftip.dn{background:#fff0ec;border-color:#f0a090}
+.affGlow{animation:affGlow 1s ease-in-out infinite alternate;border-color:#ffb300!important}
+@keyframes affGlow{from{box-shadow:0 0 0 #ffcc00}to{box-shadow:0 0 12px 3px #ffcc00}}
+.affpop{position:absolute;left:50%;top:38%;transform:translateX(-50%);z-index:9;font-size:18px;padding:4px 12px;border-radius:12px;color:#fff;white-space:nowrap;animation:affPop 1.4s ease-out forwards;pointer-events:none}
+.affpop.dn{background:#d9443a}.affpop.up{background:#3a9a4a}
+@keyframes affPop{0%{opacity:0;transform:translate(-50%,10px) scale(.7)}20%{opacity:1;transform:translate(-50%,0) scale(1.1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-20px)}}
+.affm.up{color:#d35400;font-size:1.1em}.affm.dn{color:#7a7a7a}
+.affrow{text-align:left;font-size:14px;padding:4px 6px;border-bottom:1px dashed #e0d0b0;cursor:pointer}
+.affline{margin:4px 0}
 </style></head>
 <body>
 <div id="app">
@@ -763,6 +776,8 @@ function mImg(m){const k=SP[m.sp].bari+(m.stage>1?'_'+m.stage:'');return IMG(k+'
 const HI=k=>IMG(k+'@2')||IMG(k);const HI4=k=>IMG(k+'@4')||HI(k);
 function maxHp(m){return 10+Math.floor(effLv(m.lv)-1)+3*(m.stage-1)+(typeof valOf==='function'?valOf(m.sp)[0]:0)}
 function mkMon(sp,lv=1){const m={sp,lv,xp:LVXP[lv],stage:lv>=5&&!isLegend(sp)?2:1,pp:{...PP},hp:0,shiny:false,got:dayNum()};m.hp=maxHp(m);return m}
+function affK(a,b){return SP[a].ty===SP[b].ty||(SP[b].boss&&SP[a].ty==='받침')?1.5:1}
+function affTxt(k){return k>1?'✨ 같은 속성이라 효과가 굉장해요!':'다른 속성이라 효과는 보통이에요.'}
 function powerOf(m,k){return ({b:2,t:3,u:4}[k]||2)+(m.stage-1)+Math.floor(effLv(m.lv)/6)+(typeof valOf==='function'?valOf(m.sp)[1]:0)}
 
 /* ---------- 실력 (숙련도·난이도) ---------- */
@@ -1067,11 +1082,11 @@ function menu(){
  <div class="menu4"><button class="btn" onclick="skills()">⚔️ 싸우기</button><button class="btn w" onclick="bag()">🎒 가방${canOrb?' ✨':''}</button>
  <button class="btn w" onclick="switchScr()">🔄 바꾸기</button><button class="btn w" onclick="run()">🏃 도망</button></div>`);
 }
-function skills(){const m=meM(),ty=SP[m.sp].ty,K=SKILL[ty],same=ty===SP[B.sp].ty||SP[B.sp].boss&&ty==='받침';
+function skills(){const m=meM(),ty=SP[m.sp].ty,K=SKILL[ty],ak=affK(m.sp,B.sp),same=ak>1;
  const b=(k,n,d,pp)=>`<button onclick="useSkill('${k}')" ${pp===0?'disabled':''}>${n}<small>${d}${pp!=null?' · '+pp+'번':''}</small></button>`;
- P_(`<div class="sk">${b('b','몸통 박치기',`둘 중 고르기 · 위력 ${Math.round(powerOf(m,'b')*(same?1.5:1))}`)}${b('t',K.t,`틀린 곳 찾기 · 위력 ${Math.round(powerOf(m,'t')*(same?1.5:1))}`,m.pp.t)}
- ${b('u',K.u,`글자 조각 · 위력 ${Math.round(powerOf(m,'u')*(same?1.5:1))}`,m.pp.u)}${b('x',K.x,K.xd,m.pp.x)}</div>
- <div class="small" style="text-align:center;margin-top:6px">${same?'✨ 같은 속성이라 효과가 굉장해요!':'다른 속성이라 효과는 보통이에요.'}</div>
+ P_(`<div class="sk">${b('b','몸통 박치기',`둘 중 고르기 · 위력 ${Math.round(powerOf(m,'b')*ak)}`)}${b('t',K.t,`틀린 곳 찾기 · 위력 ${Math.round(powerOf(m,'t')*ak)}`,m.pp.t)}
+ ${b('u',K.u,`글자 조각 · 위력 ${Math.round(powerOf(m,'u')*ak)}`,m.pp.u)}${b('x',K.x,K.xd,m.pp.x)}</div>
+ <div class="small" style="text-align:center;margin-top:6px">${affTxt(ak)}</div>
  <button class="btn w sm" style="margin-top:6px" onclick="menu()">← 돌아가기</button>`);
 }
 function ruleOfFoe(){if(B.rv)return QB.find(q=>q.id===B.rv).rule;const s=SP[B.sp];return s.rule||pick(['batchim','neom','doen','ssang','kkobul','gyeop'])}
@@ -1109,9 +1124,9 @@ async function answer(ok){
  const m=meM();
  if(ok){
   if(B.rv)B.rvOk=true;
-  const same=SP[m.sp].ty===SP[B.sp].ty||(SP[B.sp].boss&&SP[m.sp].ty==='받침');let dmg=Math.round(powerOf(m,k)*(same?1.5:1));dmg=Math.min(dmg,B.hp);if(!B.boss&&!B.rival&&!B.spared&&dmg>=B.hp&&B.hp>1&&(SV.items.orb||0)>0&&CFG.spare!==false){dmg=B.hp-1;B.spared=true;B.spareNow=true}earn(CFG.coinOk);misAdd('ok');
+  const ak=affK(m.sp,B.sp),same=ak>1;let dmg=Math.max(1,Math.round(powerOf(m,k)*ak));dmg=Math.min(dmg,B.hp);if(!B.boss&&!B.rival&&!B.spared&&dmg>=B.hp&&B.hp>1&&(SV.items.orb||0)>0&&CFG.spare!==false){dmg=B.hp-1;B.spared=true;B.spareNow=true}earn(CFG.coinOk);misAdd('ok');
   const gain=mastOf(q.rule)===3&&q.tier===0?3:6;const ev=teamXP(m,gain);
-  P_(`<div class="msg"><div>⭕ 정답! ${same?'효과가 굉장했어요!':''}</div></div>`);
+  P_(`<div class="msg"><div>⭕ 정답! ${ak>1?'<b class="affm up">효과가 굉장했어요!</b>':ak<1?'<span class="affm dn">효과가 별로예요…</span>':''}</div></div>`);
   $('#meImg').classList.remove('lunge','lunge2');void $('#meImg').offsetWidth;$('#meImg').classList.add(same?'lunge2':'lunge');await sleep(260);
   fxSkill(k,SP[m.sp].ty,same);B.hp-=dmg;$('#foeImg').classList.remove('hit');void $('#foeImg').offsetWidth;$('#foeImg').classList.add('hit');fxDmg(dmg,'foe',same);hud();await sleep(700);
   save();
@@ -4070,8 +4085,8 @@ async function pvpAnswer(ok,idle){
  if(!PV||PV.lock||PV.done)return;PV.lock=true;clearTimeout(PV.qt);clearTimeout(PV.idle);stopGauge();
  const Q=B.q;B.q=null;const timeout=ok===null;ok=!!ok;
  if(Q){const first=!Q.hinted;try{record(Q.q.rule,ok,first);streakHit(ok,first)}catch(e){}if(!ok){try{addNote(Q.q)}catch(e){}vib(80)}sfx(ok?'ok':'ng')}
- const m=meM(),f=PV.foe[PV.fi],k=(Q&&Q.k)||'b',same=SP[m.sp].ty===SP[f.sp].ty;
- const dmg=ok?Math.max(1,Math.round(powerOf(m,k)*(same?1.5:1)*PV_MUL)):0;
+ const m=meM(),f=PV.foe[PV.fi],k=(Q&&Q.k)||'b';
+ const dmg=ok?Math.max(1,Math.round(powerOf(m,k)*affK(m.sp,f.sp)*PV_MUL)):0;
  const fix=Q&&!ok?`<div class="fix"><span class="wr">${qv(Q.q,Q.q.b)}</span> → ${qv(Q.q,Q.q.a)}</div>`:'';
  P_(`<div class="msg"><div>${ok?'⭕ 정답! 공격 준비 완료!':idle?'⏰ 너무 오래 고민했어요!':timeout?'⏰ 시간이 다 됐어요!':'❌ 아쉬워요!'}</div>${fix}${PV.mode==='rt'?'<div class="small pvwait">⏳ 친구가 푸는 중… <span class="pvspin" style="font-size:18px;display:inline-block">⚔️</span></div>':''}</div>`);
  const mine={r:PV.r,ok:ok?1:0,d:dmg,i:B.me,hp:m.hp,k};
@@ -4080,7 +4095,7 @@ async function pvpAnswer(ok,idle){
  else{th=await pvRtWait(mine);if(th&&th.left)return pvEnd('left');if(th&&th.dropped)return pvEnd('dropped');if(!th)return pvEnd('lost')}
  await pvResolve(mine,th,fix)}
 function pvAiMove(){const f=PV.foe[PV.fi],m=meM();const ok=Math.random()<PV.acc;const k=pick(['b','b','b','t','t','u']);
- const same=SP[f.sp].ty===SP[m.sp].ty;return {r:PV.r,ok:ok?1:0,d:ok?Math.max(1,Math.round(powerOf(f,k)*(same?1.5:1)*PV_MUL)):0,i:PV.fi,hp:f.hp,k}}
+ return {r:PV.r,ok:ok?1:0,d:ok?Math.max(1,Math.round(powerOf(f,k)*affK(f.sp,m.sp)*PV_MUL)):0,i:PV.fi,hp:f.hp,k}}
 async function pvRtWait(mine){
  const op=PV.side==='a'?'b':'a',t0=Date.now();let x=null,lastOk=Date.now();
  const find=x=>(x[op+'L']||[]).find(o=>o.r===mine.r);
@@ -4109,10 +4124,10 @@ async function pvResolve(mine,th,fix){
  /* 친구 쪽이 알려 준 바르미·체력이 정답이에요 */
  if(PV.mode==='rt'&&PV.foe[th.i]){if(th.i!==PV.fi){PV.fi=th.i;f=PV.foe[PV.fi];pvShowFoe()}f.hp=Math.min(f.max,th.hp);B.hp=f.hp;hud()}
  if(fix)await sleep5(300);
- if(mine.ok){const same=SP[m.sp].ty===SP[f.sp].ty;P_(`<div class="msg"><div>💥 ${esc(josa(stageName(m),'의','의'))} 공격!</div></div>`);
+ if(mine.ok){const same=affK(m.sp,f.sp)>1;P_(`<div class="msg"><div>💥 ${esc(josa(stageName(m),'의','의'))} 공격!</div></div>`);
   $('#meImg').classList.remove('lunge','lunge2');void $('#meImg').offsetWidth;$('#meImg').classList.add(same?'lunge2':'lunge');await sleep5(260);
   fxSkill(mine.k,SP[m.sp].ty,same);f.hp=Math.max(0,f.hp-mine.d);B.hp=f.hp;$('#foeImg').classList.remove('hit');void $('#foeImg').offsetWidth;$('#foeImg').classList.add('hit');fxDmg(mine.d,'foe',same);hud();await sleep5(750)}
- if(th.ok){const same=SP[f.sp].ty===SP[m.sp].ty;P_(`<div class="msg"><div>${PV.mode==='ai'?'🤖':'⚡'} 친구도 맞혔어요! ${esc(josa(SP[f.sp].n,'의','의'))} 공격!</div></div>`);
+ if(th.ok){const same=affK(f.sp,m.sp)>1;P_(`<div class="msg"><div>${PV.mode==='ai'?'🤖':'⚡'} 친구도 맞혔어요! ${esc(josa(SP[f.sp].n,'의','의'))} 공격!</div></div>`);
   $('#foeImg').classList.remove('flunge');void $('#foeImg').offsetWidth;$('#foeImg').classList.add('flunge');await sleep5(260);
   fxAt('fx_ink','me',{size:1,cls:'fxsplat',ms:800});shakeField(same);m.hp=Math.max(0,m.hp-th.d);$('#meImg').classList.remove('hit');void $('#meImg').offsetWidth;$('#meImg').classList.add('hit');fxDmg(th.d,'me',same);hud();await sleep5(750)}
  else if(!mine.ok){P_(`<div class="msg"><div>둘 다 놓쳤어요! 다음 판에서 맞혀 봐요.</div></div>`);await sleep5(1100)}
@@ -4266,8 +4281,8 @@ setInterval(()=>{try{spxShowNext()}catch(e){}},1200);
 {const _fa5=foeAttack;foeAttack=function(){const oR=defRed;let used=false;
  const TL=Math.floor(effLv(Math.max(...SV.team.map(x=>x.lv)))),rage=B.boss&&B.hp<=B.max/2;
  const origBase=(B.boss?(rage?5:4):B.rival?3+(B.stage-1):2+(A_().lvl||0))+Math.floor(TL/4);
- const twBase=2+Math.floor(((TW&&TW.floor)||1)/3)+(B.twBoss?2:0),mult=dif().dmg;
- defRed=function(m){if(used)return oR(m);used=true;const rr=oR(m);const W=B.tower?Math.max(1,twBase-rr):Math.max(1,Math.round(Math.max(1,origBase-rr)*mult));return origBase-W};
+ const AF=typeof affFoe==='function'?affFoe():1,twBase=2+Math.floor(((TW&&TW.floor)||1)/3)+(B.twBoss?2:0),mult=dif().dmg*AF;
+ defRed=function(m){if(used)return oR(m);used=true;const rr=oR(m);const W=B.tower?Math.max(1,Math.round((twBase-rr)*AF)):Math.max(1,Math.round(Math.max(1,origBase-rr)*mult));return origBase-W};
  let p;try{p=_fa5.apply(this,arguments)}finally{defRed=oR}return p}}
 {const _to5=throwOrb;throwOrb=function(){try{if(B&&!B.tower)B.cp=Math.max(.03,Math.min(.97,(B.cp||.3)*dif().cat))}catch(e){}return _to5.apply(this,arguments)}}
 
@@ -4441,5 +4456,77 @@ async function scnTower(F,boss,go){busy=true;SC.mode='tower';
  const n=$('#twN');if(n){n.textContent=F;n.parentNode.classList.add('pop')}try{sndPlay(boss?'encounter':'lv')}catch(e){}
  scnTalk('',boss?`<span style="font-size:22px">👑 ${F}층 · 탑지기의 방!</span>`:`<span style="font-size:22px">🗼 ${F}층</span>`);
  await scnWait(boss?1500:1000);scnClose();go()}
+
+/* ===================== 🔺 속성 상성: 강함·약함 + 알려 주는 장치 ===================== */
+Object.assign(CFG_DEF,{affOn:true,affUp:160,affDn:70});
+for(const k of ['affOn','affUp','affDn'])if(CFG[k]===undefined)CFG[k]=CFG_DEF[k];
+if(typeof CFG_INFO!=='undefined')CFG_INFO.push(
+ ['affOn','🔺 속성 상성 (강함·약함)','b','받침→소리→문장→띄어쓰기→낱말→받침 순서로 서로 강해요. 끄면 예전처럼 같은 속성끼리만 1.5배예요.'],
+ ['affUp','🔺 유리할 때 공격 (%)','n','160이면 1.6배. 상대가 유리할 때 받는 피해는 이것의 절반만큼 늘어요.',100,300],
+ ['affDn','🔺 불리할 때 공격 (%)','n','70이면 0.7배. 너무 낮으면 아이들이 어려워해요.',30,100]);
+/* 누가 누구에게 강한가: 앞이 뒤를 이겨요 */
+const AFF_ORD=['받침','소리','문장','띄어쓰기','낱말'];
+const AFF_WHY={'받침':'받침이 꽉 붙잡아서 소리 나는 대로 쓰는 실수를 막아요','소리':'소리 물결이 긴 문장을 흔들어 놓아요','문장':'문장 화살이 모래 바람을 뚫고 나가요','띄어쓰기':'모래 바람이 낱말을 흩어 놓아요','낱말':'사전을 펼치면 받침 실수가 바로 보여요'};
+function affBeat(ty){const i=AFF_ORD.indexOf(ty);return i<0?null:AFF_ORD[(i+1)%5]}
+function affLose(ty){const i=AFF_ORD.indexOf(ty);return i<0?null:AFF_ORD[(i+4)%5]}
+function affRel(a,b){if(!a||!b)return 0;if(affBeat(a)===b)return 1;if(affLose(a)===b)return -1;return 0}
+const _affOld=affK;
+affK=function(a,b){if(CFG.affOn===false)return _affOld(a,b);const r=affRel(SP[a].ty,SP[b].ty);return r>0?(+CFG.affUp||160)/100:r<0?(+CFG.affDn||70)/100:1};
+affTxt=function(k){if(CFG.affOn===false)return _affOld?(k>1?'✨ 같은 속성이라 효과가 굉장해요!':'다른 속성이라 효과는 보통이에요.'):'';
+ return k>1?`💪 속성이 유리해요! 공격 ×${k}`:k<1?`😓 속성이 불리해요… 공격 ×${k}`:'속성 효과는 보통이에요.'};
+/* 상대가 나에게 유리하면 더 아프게, 불리하면 덜 아프게 */
+function affFoe(){try{if(CFG.affOn===false||!B||B.pvp)return 1;const r=affRel(SP[B.sp].ty,SP[meM().sp].ty);const up=(+CFG.affUp||160)/100;return r>0?1+(up-1)/2:r<0?.8:1}catch(e){return 1}}
+const tyI=t=>(TYPES[t]&&TYPES[t].ic)||'';
+
+/* ---------- ① 싸울 때: 화면 위 표시 ---------- */
+{const _h=hud;hud=function(){const r=_h.apply(this,arguments);try{if(CFG.affOn===false||!B)return r;const m=meM(),me=SP[m.sp].ty,fo=SP[B.sp].ty,a=affRel(me,fo),f=affRel(fo,me);
+ const mh=$('#meHud .nm');if(mh&&a)mh.insertAdjacentHTML('beforeend',`<span class="affc ${a>0?'up':'dn'}">${a>0?'💪 유리':'😓 불리'}</span>`);
+ const fh=$('#foeHud .nm');if(fh&&f>0)fh.insertAdjacentHTML('beforeend',`<span class="affc dn">⚠️ 나에게 강해요</span>`)}catch(e){}return r}}
+/* ② 메뉴: 바꾸면 유리한 친구 알려 주기 */
+function affBest(){const fo=SP[B.sp].ty;let best=-1,bi=-1;SV.team.forEach((m,i)=>{if(i===B.me||m.hp<=0)return;const v=affRel(SP[m.sp].ty,fo);if(v>best){best=v;bi=i}});return {i:bi,v:best}}
+{const _mn=menu;menu=function(){const r=_mn.apply(this,arguments);try{if(CFG.affOn===false||!B||B.pvp)return r;const m=meM(),me=SP[m.sp].ty,fo=SP[B.sp].ty,a=affRel(me,fo);
+ let tip='';if(a<0){const b=affBest();tip=b.v>0?`😓 ${tyI(me)}${me}는 ${tyI(fo)}${fo}에게 약해요! <b>${esc(stageName(SV.team[b.i]))}</b>(${tyI(SP[SV.team[b.i].sp].ty)}${SP[SV.team[b.i].sp].ty})로 바꾸면 유리해요!`:`😓 ${tyI(me)}${me}는 ${tyI(fo)}${fo}에게 약해요. 정답을 더 많이 맞혀 봐요!`;
+  const sb=[...document.querySelectorAll('#panel .menu4 button')].find(x=>/바꾸기/.test(x.textContent));if(sb&&b.v>0)sb.classList.add('affGlow')}
+ else if(a>0)tip=`💪 ${tyI(me)}${me}는 ${tyI(fo)}${fo}에게 강해요! 공격이 ${(+CFG.affUp||160)/100}배!`;
+ else{const b=affBest();if(b.v>0)tip=`💡 팀의 <b>${esc(stageName(SV.team[b.i]))}</b>(${tyI(SP[SV.team[b.i].sp].ty)}${SP[SV.team[b.i].sp].ty})는 ${tyI(fo)}${fo}에게 강해요!`}
+ if(tip){const p=$('#panel');p.insertAdjacentHTML('afterbegin',`<div class="afftip ${a<0?'dn':a>0?'up':''}" onclick="affChart()">${tip} <span class="small">🔺상성표</span></div>`)}}catch(e){}return r}}
+/* ③ 바꾸기 화면: 친구마다 유리·불리 */
+{const _sw=switchScr;switchScr=function(){const r=_sw.apply(this,arguments);try{if(CFG.affOn===false||!B)return r;const fo=SP[B.sp].ty;
+ [...document.querySelectorAll('#panel button.tm')].forEach(b=>{const m=(b.getAttribute('onclick')||'').match(/doSwitch\((\d+)/);if(!m)return;const v=affRel(SP[SV.team[+m[1]].sp].ty,fo);
+  const nm=b.querySelector('.nm');if(nm&&v)nm.insertAdjacentHTML('beforeend',`<span class="affc ${v>0?'up':'dn'}">${v>0?'💪 유리':'😓 불리'}</span>`)})}catch(e){}return r}}
+/* ④ 상대가 강할 때·약할 때 한마디 */
+{const _fa=foeAttack;foeAttack=async function(){let f=0;try{if(CFG.affOn!==false&&B&&!B.pvp)f=affRel(SP[B.sp].ty,SP[meM().sp].ty)}catch(e){}
+ const r=await _fa.apply(this,arguments);if(f){try{affPop(f>0?'😱 효과가 굉장했어요!':'🛡️ 효과가 별로였어요!',f>0?'dn':'up')}catch(e){}}return r}}
+function affPop(t,c){const fld=$('#bField');if(!fld)return;const d=document.createElement('div');d.className='affpop '+c;d.textContent=t;fld.appendChild(d);setTimeout(()=>d.remove(),1400)}
+/* 처음 상성이 생긴 싸움에서 한 번만 설명 */
+{const _sb=startBattle;startBattle=function(){const r=_sb.apply(this,arguments);try{if(CFG.affOn!==false&&SV&&!SV.affSeen&&B&&!B.pvp&&affRel(SP[meM().sp].ty,SP[B.sp].ty)!==0){SV.affSeen=1;save();setTimeout(()=>{if(onScr('battle'))affChart(1)},900)}}catch(e){}return r}}
+
+/* ---------- ⑤ 🔺 상성표 (그림) ---------- */
+function affSvg(hl){const R=92,cx=130,cy=122,P=AFF_ORD.map((t,i)=>{const a=-Math.PI/2+i*2*Math.PI/5;return [cx+R*Math.cos(a),cy+R*Math.sin(a)]});
+ let s=`<svg viewBox="0 0 260 250" style="width:100%;max-width:300px"><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#e0533c"/></marker></defs>`;
+ AFF_ORD.forEach((t,i)=>{const [x1,y1]=P[i],[x2,y2]=P[(i+1)%5],dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy),k=30/L;const on=!hl||hl===t;
+  s+=`<line x1="${x1+dx*k}" y1="${y1+dy*k}" x2="${x2-dx*k}" y2="${y2-dy*k}" stroke="#e0533c" stroke-width="${on?4:2}" opacity="${on?1:.3}" marker-end="url(#ah)"/>`});
+ AFF_ORD.forEach((t,i)=>{const [x,y]=P[i],T=TYPES[t]||{c:'#ccc',ic:''};s+=`<circle cx="${x}" cy="${y}" r="27" fill="${T.c}" stroke="${hl===t?'#ffcc00':'#5a3a1a'}" stroke-width="${hl===t?5:2}"/><text x="${x}" y="${y-2}" text-anchor="middle" font-size="18">${T.ic}</text><text x="${x}" y="${y+15}" text-anchor="middle" font-size="${t.length>3?9:11}" fill="#fff" font-family="Jua" stroke="#3a2a1a" stroke-width="2.5" paint-order="stroke">${t}</text>`});
+ return s+'</svg>'}
+function affChart(first,hl){const up=(+CFG.affUp||160)/100,dn=(+CFG.affDn||70)/100;
+ ov(`<div class="card" style="max-height:88vh;overflow:auto"><div style="font-size:20px">🔺 속성 상성표</div>${first?'<div class="small" style="color:#c0392b">처음 보는 규칙이 생겼어요!</div>':''}
+ <div class="small" style="margin:4px 0">화살표 끝에 있는 속성에게 <b>강해요</b>. 거꾸로 맞으면 <b>약해요</b>.</div>${affSvg(hl)}
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0"><div class="affc up" style="font-size:14px;padding:4px">💪 유리: 공격 ×${up}</div><div class="affc dn" style="font-size:14px;padding:4px">😓 불리: 공격 ×${dn}</div></div>
+ ${AFF_ORD.map(t=>`<div class="affrow" onclick="affChart(0,'${t}')"><b>${tyI(t)}${t}</b> → ${tyI(affBeat(t))}${affBeat(t)} <span class="small">${AFF_WHY[t]}</span></div>`).join('')}
+ <div class="small" style="margin-top:6px">💡 싸울 때 「🔄 바꾸기」로 유리한 바르미를 내보내 봐요!</div><button class="btn w" style="margin-top:8px" onclick="ovOff()">알겠어요</button></div>`)}
+/* ⑥ 도감·바르미 정보에 강함·약함 */
+function affLine(ty){if(CFG.affOn===false||!affBeat(ty))return '';return `<div class="affline" onclick="affChart(0,'${ty}')"><span class="affc up">💪 강해요: ${tyI(affBeat(ty))}${affBeat(ty)}</span> <span class="affc dn">😓 약해요: ${tyI(affLose(ty))}${affLose(ty)}</span></div>`}
+{const _di=dexInfo;dexInfo=function(k){const r=_di.apply(this,arguments);try{const n=$('#ov .dexn');if(n&&SP[k]&&!$('#ov .affline'))n.insertAdjacentHTML('afterend',affLine(SP[k].ty))}catch(e){}return r}}
+{const _mi=monInfo;monInfo=function(w,i){const r=_mi.apply(this,arguments);try{const m=(w==='t'?SV.team:SV.box)[i],n=$('#ov .dexn');if(m&&n&&!$('#ov .affline'))n.insertAdjacentHTML('afterend',affLine(SP[m.sp].ty))}catch(e){}return r}}
+/* ⑦ 메뉴에 「🔺 상성표」 · 원정 수첩 · 대장 앞 · 소문 */
+{const _gm=gameMenu;gameMenu=function(){const r=_gm.apply(this,arguments);try{const g=$('#ov .mgrid');if(g&&CFG.affOn!==false&&!$('#affB'))g.insertAdjacentHTML('beforeend','<button id="affB" onclick="ovOff();affChart()" style="background:#fff0e0">🔺<b>상성표</b></button>')}catch(e){}return r}}
+{const _gl=gateList;gateList=function(){let h=_gl.apply(this,arguments);try{if(CFG.affOn!==false){const bt=[['받침 숲 대장','k0'],['맞춤법 거리 대장','k1'],['띄어쓰기 사막 대장','k2'],['문장 성 대장','k3']].filter(x=>SP[x[1]]);
+ h+=`<div class="sec">🔺 대장을 이기는 속성</div>`+bt.map(([n,k])=>{const t=SP[k].ty,w=affLose(t);return `<div class="card irow" onclick="affChart(0,'${w}')"><div class="in"><div class="nm">${esc(n)} ${tyb(t)}</div><div class="small">💪 ${tyI(w)}${w} 바르미로 싸우면 유리해요!</div></div></div>`}).join('')}}catch(e){}return h}}
+try{RUMORS.push('받침 바르미는 소리 바르미에게 강하대! 메뉴의 🔺 상성표를 봐!','불리한 상대를 만나면 🔄 바꾸기로 유리한 친구를 내보내!','띄어쓰기 바르미의 모래 바람은 낱말 바르미를 흩어 놓는대.')}catch(e){}
+try{TOWN_RUMORS.push('맞춤법 거리 대장은 낱말 속성이래. 띄어쓰기 바르미로 싸우면 유리하대!','낱말 바르미는 받침 바르미에게 강하대. 사전을 펼치면 받침 실수가 다 보이거든!')}catch(e){}
+try{REG_RUMORS.desert.push('사막 대장은 띄어쓰기 속성! 문장 바르미의 화살이 모래 바람을 뚫는대.');REG_RUMORS.castle.push('성 대장은 문장 속성! 소리 바르미의 소리 물결로 흔들어 봐!')}catch(e){}
+/* ⑧ 풀숲에서 바르미와 마주칠 때 한 줄 */
+{const _en=encounter;encounter=function(m){try{if(CFG.affOn!==false&&m&&SP[m.sp]&&SV.team[0]){const fo=SP[m.sp].ty,me=SP[SV.team[0].sp].ty,v=affRel(me,fo);
+ if(v)setTimeout(()=>{if(onScr('battle'))toast(v>0?`💪 ${tyI(fo)}${fo} 바르미! 내 ${me} 바르미가 유리해요`:`😓 ${tyI(fo)}${fo} 바르미는 ${me}에게 강해요. 바꾸기를 생각해 봐요!`,2200)},700)}}catch(e){}return _en.apply(this,arguments)}}
 </script>
 </body></html>
