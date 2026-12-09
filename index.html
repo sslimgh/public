@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-09-6';
+var APP_BUILD = '2026-12-09-7';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -4961,7 +4961,7 @@ function shTile(b,lbl){const t=b.textContent.trim().replace(/\s+/g,' ');const m=
  * 「그림」 폴더에 파일을 넣고 「그림/목록.json」에 파일 이름을 적으면 게임이 그 그림을 써요.
  * 파일이 없거나 못 불러오면 원래 그림이나 깔끔한 대신 표시가 나와요 (깨진 그림·빈 네모 없음).
  * 그림 칸: [이름, 바꿀 원래 그림(없으면 null), 대신 표시, 쓰는 곳] */
-const GR_DIR='그림/';
+const GR_DIR=(location.protocol==='https:'&&!/github\.io$/.test(location.hostname))?'https://sslimgh.github.io/public/그림/':'그림/';
 const GR=[
  ['퀘스트깃발','H_flag','🚩','지도 길잡이 깃발 · 섬 지도 할 일 표시'],
  ['이정표',null,'','지도 출입구 이름표 옆 이정표'],
@@ -5084,7 +5084,7 @@ function legArtOk(m){if(!m||m.stage<2||!(m.sp in LEG_GR))return true;return !!GR
 /* 경험치: 전설 바르미 진화 */
 {const _g=giveXP;giveXP=function(m,n){if(!m||!isLegend(m.sp)||!CFG.legEvo)return _g.apply(this,arguments);
  const [a,b]=legLv();m.xp+=n;let ev=null;while(LVXP[m.lv+1]&&m.xp>=LVXP[m.lv+1]){m.lv++;m.hp=Math.min(maxHp(m),m.hp+1);ev={m,lv:m.lv};
-  if(m.stage===1&&m.lv>=a){m.stage=2;m.hp+=3;ev.evo=2}else if(m.stage===2&&m.lv>=b){m.stage=3;m.hp+=3;ev.evo=3}}
+  if(m.stage===1&&m.lv>=a&&legArtOk({sp:m.sp,stage:2})){m.stage=2;m.hp+=3;ev.evo=2}else if(m.stage===2&&m.lv>=b&&legArtOk({sp:m.sp,stage:3})){m.stage=3;m.hp+=3;ev.evo=3}}
  return ev}}
 /* 저장할 때: 전설 바르미 단계가 설정보다 높으면 낮춰요 (진화를 끄면 1단계) */
 {const _f=fixMons;fixMons=function(){const keep=[];try{if(CFG.legEvo)for(const m of [...(SV.team||[]),...(SV.box||[])])if(m&&isLegend(m.sp))keep.push([m,m.stage])}catch(e){}
@@ -5093,5 +5093,10 @@ function legArtOk(m){if(!m||m.stage<2||!(m.sp in LEG_GR))return true;return !!GR
 function legTxt(){try{const [a,b]=legLv();for(const sp in LEG_GR){const d=typeof DEXT!=='undefined'&&DEXT[sp];if(!d)continue;
  d[4]=CFG.legEvo?`전설 바르미예요. 레벨 ${a}에 한 번, 레벨 ${b}에 한 번 진화해요.`:'전설 바르미예요. 진화하지 않아요.'}}catch(e){}}
 legTxt();setInterval(legTxt,5000);
+
+/* 진화 전후 그림이 같으면 진화 화면 대신 레벨 알림만 (모습이 그대로인 '가짜 진화' 막기) */
+{const _es=evoShow;evoShow=function(e,cb){try{const m=e.m||e,st=e.evo||m.stage,old={sp:m.sp,stage:Math.max(1,st-1)};
+ if(st>1&&mImg4(old)===mImg4(m)){toast(`⬆️ ${stageName(m)} 레벨 ${m.lv}!`);if(cb)cb();return}}catch(err){}
+ const r=_es.apply(this,arguments);try{const m=e.m||e;if(isLegend(m.sp)){const [a,b]=legLv(),i=$('#evoInfo .small:last-child');if(i)i.insertAdjacentHTML('beforebegin',`<div class="small">🌟 전설 바르미는 레벨 ${a}, ${b}에 진화해요</div>`)}}catch(err){}return r}}
 </script>
 </body></html>
