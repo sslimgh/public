@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-09-8';
+var APP_BUILD = '2026-12-09-9';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -1970,6 +1970,7 @@ handHero=function(rx,ry,dk,now){
   /* 몸: 디딘 다리 쪽으로 살짝 기울고, 걸음마다 오르내려요 */
   cx.translate(0,-bob);cx.rotate(tilt);cx.scale(sx,sq);cx.drawImage(P.body,-ww/2,-hh,ww,P.legY*s+.5)}
  else{cx.translate(bx,by-bob);if(side){cx.scale(flip?-1:1,1);cx.rotate(tilt)}else cx.rotate(tilt);cx.scale(sx,sq);cx.drawImage(sc,-ww/2,-hh,ww,hh)}
+ try{window.hatIn&&hatIn(k,i,ww,hh)}catch(e){}
  cx.restore();return true};
 
 /* =====================================================================
@@ -3308,7 +3309,7 @@ setInterval(()=>{try{if(!busy)regDone()}catch(e){}},5000);
 
 /* ---------- 주인공 꾸미기 (모자) ---------- */
 const HATS=[['none','없음','',0],['cap','야구모자','🧢',30],['ribbon','리본','🎀',30],['flower','꽃','🌼',40],['crown','왕관','👑',150],['wizard','마법사 모자','🎩',80],['star','별','⭐',60],['leaf','새싹','🌱',20],['explorer','탐험가 모자','🤠',50]];
-{const _hh=handHero;handHero=function(rx,ry,dk,now){const r=_hh.apply(this,arguments);try{if(r&&CFG.hatOn&&SV.hat&&SV.hat!=='none'){const h=HATS.find(x=>x[0]===SV.hat);if(h){cx.save();cx.globalAlpha=1;const hi=im('H_hat_'+h[0]);if(hi.complete&&hi.naturalWidth){const w=TS*(CFG.hatSize||.78),hh=w*hi.naturalHeight/hi.naturalWidth;cx.drawImage(hi,rx*TS+TS/2-w/2,ry*TS+TS-TS*(CFG.hatY||1.42)-hh*.55,w,hh)}else{cx.fillStyle='#000';cx.font=`${TS*.62}px sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillText(h[2],rx*TS+TS/2,ry*TS+TS-TS*1.38)}cx.restore()}}}catch(e){}return r}}
+{const _hh=handHero;handHero=function(rx,ry,dk,now){const r=_hh.apply(this,arguments);try{if(r&&CFG.hatOn&&!window.HAT2&&SV.hat&&SV.hat!=='none'){const h=HATS.find(x=>x[0]===SV.hat);if(h){cx.save();cx.globalAlpha=1;const hi=im('H_hat_'+h[0]);if(hi.complete&&hi.naturalWidth){const w=TS*(CFG.hatSize||.78),hh=w*hi.naturalHeight/hi.naturalWidth;cx.drawImage(hi,rx*TS+TS/2-w/2,ry*TS+TS-TS*(CFG.hatY||1.42)-hh*.55,w,hh)}else{cx.fillStyle='#000';cx.font=`${TS*.62}px sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillText(h[2],rx*TS+TS/2,ry*TS+TS-TS*1.38)}cx.restore()}}}catch(e){}return r}}
 function hatScr(){SV.hats=SV.hats||{none:1};ov(`<div class="card" style="text-align:center"><div style="font-size:19px">👒 주인공 꾸미기</div><div class="small">🪙 ${SV.coin||0}개 · 한 번 사면 계속 쓸 수 있어요</div>
  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0">${HATS.map(h=>{const own=SV.hats[h[0]],on=(SV.hat||'none')===h[0];return `<button class="mini" style="${on?'background:#ffd54a':''}" onclick="hatPick('${h[0]}')">${h[0]==='none'?'<div class="hatno">🙂</div>':AI('hat_'+h[0],'hati')} ${h[1]}<br><small>${on?'쓰는 중':own?'가지고 있음':'🪙 '+h[3]}</small></button>`}).join('')}</div>
  <button class="btn w sm" onclick="ovOff()">닫기</button></div>`)}
@@ -5102,5 +5103,23 @@ legTxt();setInterval(legTxt,5000);
 /* 긴 창은 화면 안에서 손가락으로 밀어 볼 수 있게 (훈장·상성표·의뢰 등) */
 {const st=document.createElement('style');st.textContent=`#ov{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-items:flex-start;touch-action:pan-y}
 #ov>*{margin-top:auto;margin-bottom:auto;flex-shrink:0;max-width:100%}`;document.head.appendChild(st)}
+
+/* ===================== 꾸미기(모자) 몸에 딱 붙이기 (2026-12-09) =====================
+ * 모자를 주인공 그림의 실제 머리 꼭대기에 맞춰 그려요. 걸을 때 들썩임·숨쉬기·좌우 뒤집기도 몸과 똑같이 따라가요. */
+window.HAT2=1;
+const HEADC={};
+function headOf(key,img){if(HEADC[key])return HEADC[key];try{const W=img.naturalWidth,H=img.naturalHeight,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');g.drawImage(img,0,0);const d=g.getImageData(0,0,W,H).data;
+ let top=-1;for(let y=0;y<H&&top<0;y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>60){top=y;break}if(top<0)top=0;
+ const band=Math.round(H*.16);let sx=0,n=0,minx=W,maxx=0;for(let y=top;y<Math.min(H,top+band);y++)for(let x=0;x<W;x++)if(d[(y*W+x)*4+3]>60){sx+=x;n++;if(x<minx)minx=x;if(x>maxx)maxx=x}
+ /* 머리 폭: 머리 꼭대기에서 조금 내려온 줄의 폭 */
+ const yy=Math.min(H-1,top+Math.round(H*.1));let l=W,rr=0;for(let x=0;x<W;x++)if(d[(yy*W+x)*4+3]>60){if(x<l)l=x;if(x>rr)rr=x}
+ HEADC[key]={t:top/H,x:(n?sx/n:W/2)/W,w:Math.max(.2,(rr-l)/W)}}catch(e){HEADC[key]={t:.04,x:.5,w:.5}}return HEADC[key]}
+/* 주인공을 그리는 바로 그 자리(걸음 기울기·들썩임·뒤집기 그대로)에서 모자를 그려요 */
+function hatIn(k,i,ww,hh){if(!CFG.hatOn||!SV.hat||SV.hat==='none')return;const H_=HATS.find(x=>x[0]===SV.hat);if(!H_)return;
+ const hd=headOf(k,i),hx=(hd.x-.5)*ww,hy=-hh+hd.t*hh,hm=im('H_hat_'+H_[0]);
+ if(hm.complete&&hm.naturalWidth){const w=Math.max(ww*hd.w*1.15,TS*.5)*(+CFG.hatSize||.78)/.78,h2=w*hm.naturalHeight/hm.naturalWidth;
+  cx.drawImage(hm,hx-w/2,hy-h2*.62+hh*(+CFG.hatDY||0)/100,w,h2)}
+ else{cx.font=`${TS*.6}px sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillText(H_[2],hx,hy+TS*.22)}}
+{CFG_DEF.hatDY=0;if(CFG.hatDY===undefined)CFG.hatDY=0;CFG_INFO.push(['hatDY','모자 높이 조금 고치기','n','모자가 너무 뜨면 + 쪽, 너무 내려오면 - 쪽으로 조금씩 바꿔요. (0이 기본)',-20,20])}
 </script>
 </body></html>
