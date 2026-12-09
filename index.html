@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-09-7';
+var APP_BUILD = '2026-12-09-8';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -5098,5 +5098,9 @@ legTxt();setInterval(legTxt,5000);
 {const _es=evoShow;evoShow=function(e,cb){try{const m=e.m||e,st=e.evo||m.stage,old={sp:m.sp,stage:Math.max(1,st-1)};
  if(st>1&&mImg4(old)===mImg4(m)){toast(`⬆️ ${stageName(m)} 레벨 ${m.lv}!`);if(cb)cb();return}}catch(err){}
  const r=_es.apply(this,arguments);try{const m=e.m||e;if(isLegend(m.sp)){const [a,b]=legLv(),i=$('#evoInfo .small:last-child');if(i)i.insertAdjacentHTML('beforebegin',`<div class="small">🌟 전설 바르미는 레벨 ${a}, ${b}에 진화해요</div>`)}}catch(err){}return r}}
+
+/* 긴 창은 화면 안에서 손가락으로 밀어 볼 수 있게 (훈장·상성표·의뢰 등) */
+{const st=document.createElement('style');st.textContent=`#ov{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;align-items:flex-start;touch-action:pan-y}
+#ov>*{margin-top:auto;margin-bottom:auto;flex-shrink:0;max-width:100%}`;document.head.appendChild(st)}
 </script>
 </body></html>
