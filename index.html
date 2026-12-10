@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-10';
+var APP_BUILD = '2026-12-10-2-2';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -2642,12 +2642,12 @@ titleScr=function(){
  <div class="lgh">우리 반을 골라 주세요</div>
  <div class="kls" id="kls">${L.length?L.map(c=>`<button class="kb ${c===LG.cls?'on':''}" onclick="LG.cls='${esc(c)}';lgRedraw()">${esc(c)}</button>`).join(''):`<span class="lgwarn">${LG.err||'반 목록을 불러오는 중이에요…'}</span>`}</div>
  <div class="lgh">번호와 이름을 적어 주세요</div>
- <div class="lgrow"><input id="inN" class="inp num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="번호" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,2);lgReset()"><span class="lgb">번</span><input id="inM" class="inp" maxlength="8" placeholder="이름" oninput="lgReset()"></div>
- <div class="lgrow" id="pwRow" style="${LG.needPw?'':'display:none'}"><input id="inP" class="inp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="🔒 비밀번호"></div>
+ <div class="lgrow"><input id="inN" class="inp num" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="2" autocomplete="off" placeholder="번호" oninput="this.value=this.value.replace(/[^0-9]/g,'').slice(0,2);lgReset()"><span class="lgb">번</span><input id="inM" class="inp" maxlength="8" placeholder="이름" oninput="lgReset()" enterkeyhint="go" onkeydown="if(event.key==='Enter'){this.blur();lgGo()}"></div>
+ <div class="lgrow" id="pwRow" style="${LG.needPw?'':'display:none'}"><input id="inP" class="inp" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="off" placeholder="🔒 비밀번호" enterkeyhint="go" onkeydown="if(event.key==='Enter'){this.blur();lgGo()}"></div>
  <div class="lgh">${REC.length?'🧑 주인공 고르기 <span class="small">(이어하기에도 바뀌어요)</span>':'처음이면 주인공과 첫 바르미를 골라요'}</div>
  <div class="lgheroes">${HEROES.map(([k,n])=>`<button class="lgp ${k===pickHero?'on':''}" onclick="pickHero='${k}';LG.heroSet=true;lgRedraw()"><img src="${IMG('h_'+k+'_f')}"></button>`).join('')}</div>
  <div class="lgstart">${['f1','f3','f5'].map(k=>`<button class="lgp s ${k===pickStart?'on':''}" onclick="pickStart='${k}';lgRedraw()"><img src="${HI(SP[k].bari)}"><span>${SP[k].n}</span></button>`).join('')}</div>
- <button class="btn lggo" onclick="lgGo()">⚔️ 모험 시작!</button>
+ <button class="btn lggo" onclick="lgGo()" onpointerup="if(event.pointerType!=='mouse'){event.preventDefault();lgGo()}">⚔️ 모험 시작!</button>
  <div class="lgfoot"><button class="btn w sm" onclick="guestGo()">👀 손님으로 둘러보기</button><button class="mini" onclick="FROM='title';srcScr()">📚 출처</button><span class="lgv">v${APPV}</span></div>
  </div>`;
  show('title');
@@ -2705,7 +2705,7 @@ function loginName(cls,name,pw,inline){
   if(SV){SV.rev=r.v||0;fixState();if(RS_TS)SV.rs=Math.max(SV.rs||0,RS_TS);save();NET.dirty=!!local;afterLogin();goShelter()}
   else if(inline)startNew();else newScr();
  }).catch(e=>{if(inline){toast(netWhy(e),5000);return}$('#title').innerHTML=`<h2>${esc(name)}</h2><div class="card small">${netWhy(e)}</div><button class="btn" onclick="loginName('${esc(cls)}','${esc(name)}')">다시</button><button class="btn w sm" onclick="titleScr()">처음 화면</button>`});
- go(pw);
+ return go(pw);
 }
 function askPw(cls,name,wrong){
  $('#title').innerHTML=`<h2>${esc(name)}</h2><div class="card"><div style="font-size:16px">🔒 비밀번호 4자리</div>${wrong?'<div class="small" style="color:#d33">비밀번호가 달라요. 잊었으면 선생님께 말해요.</div>':''}
@@ -5128,5 +5128,29 @@ function hatIn(k,i,ww,hh){if(!CFG.hatOn||!SV.hat||SV.hat==='none')return;const H
 /* 작은 휴대폰에서 낱말 중간이 잘려 다음 줄로 넘어가지 않게 (예: '이기|기') */
 {const st=document.createElement('style');st.textContent=`#ov,#page,#hud,.card,button{word-break:keep-all;overflow-wrap:break-word}
 .tb td:first-child{white-space:normal}.tb{table-layout:auto;max-width:100%}`;document.head.appendChild(st)}
+
+/* ===================== 입장 한 번에 (2026-12-10) =====================
+ * ① 「모험 시작」을 누르면 바로 「들어가는 중…」으로 바뀌고, 두 번 눌려도 한 번만 들어가요.
+ * ② 손가락을 뗄 때 바로 동작해서, 글자판이 닫히며 화면이 움직여도 한 번에 눌려요.
+ * ③ 반 명단을 미리 받아 두어 서버를 한 번만 다녀오게 해서 더 빨리 들어가요. */
+function lgBusy(on){LG.busy=on;const b=$('.lggo');if(b){b.disabled=!!on;b.textContent=on?'⏳ 들어가는 중…':'⚔️ 모험 시작!';b.style.opacity=on?'.75':''}}
+function lgRoster(cls){return ls.get('bg_roster_'+cls)}
+function lgRosterFetch(cls){if(!cls)return Promise.resolve(null);return rpc('getRoster',[],cls).then(R=>{if(R)ls.set('bg_roster_'+cls,R);return R})}
+{const _lg=lgGo;lgGo=function(){const now=Date.now();if(LG.busy||now-(LG.tapT||0)<450)return;LG.tapT=now;
+ const L=ls.get('bg_cls')||[];if(!LG.cls){if(L.length===1)LG.cls=L[0];else{toast('먼저 우리 반을 골라 주세요');return}}
+ const ns=String($('#inN').value).trim(),m=$('#inM').value.trim().replace(/\s+/g,''),pw=$('#inP')?$('#inP').value.trim():'';
+ if(!/^\d{1,2}$/.test(ns)||+ns>40){toast('번호를 숫자로 써 주세요 (예: 22)');return}
+ if(!m){toast('이름을 써 주세요 (예: 김혜화)');return}
+ if(+ns===0)return _lg.apply(this,arguments);
+ const name=(+ns)+'번 '+m,cls=LG.cls;lgBusy(true);
+ const enter=()=>Promise.resolve(loginName(cls,name,pw,true)).catch(()=>{}).then(()=>{if($('#title').classList.contains('on'))lgBusy(false)});
+ const bad=()=>{lgBusy(false);lgModal(`<div style="font-size:20px">🤔 명단에 없는 이름이에요</div><div style="margin:8px 0"><b>${esc(name)}</b>(으)로 썼어요.<br>번호와 이름에 틀린 글자가 없는지 확인해 주세요.</div><div class="small">맞게 썼는데도 안 되면 선생님께 말씀드려요.</div>`)};
+ const R=lgRoster(cls);
+ if(R&&R.length){if(R.indexOf(name)>=0){enter();lgRosterFetch(cls).catch(()=>{});return}
+  /* 미리 받은 명단에 없으면 최신 명단으로 한 번 더 확인 */
+  lgRosterFetch(cls).then(R2=>{if(R2&&R2.length&&R2.indexOf(name)<0)bad();else enter()}).catch(e=>{lgBusy(false);toast(netWhy(e),5000)});return}
+ lgRosterFetch(cls).then(R2=>{if(R2&&R2.length&&R2.indexOf(name)<0)bad();else enter()}).catch(e=>{lgBusy(false);toast(netWhy(e),5000)})}}
+/* 처음 화면이 열리면 우리 반 명단을 미리 받아 둬요 */
+{const _ts=titleScr;titleScr=function(){const r=_ts.apply(this,arguments);try{LG.busy=false;if(ONLINE&&LG.cls&&!lgRoster(LG.cls))lgRosterFetch(LG.cls).catch(()=>{})}catch(e){}return r}}
 </script>
 </body></html>
