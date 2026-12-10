@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-10-2';
+var APP_BUILD = '2026-12-10-3';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -5152,5 +5152,70 @@ function lgRosterFetch(cls){if(!cls)return Promise.resolve(null);return rpc('get
  lgRosterFetch(cls).then(R2=>{if(R2&&R2.length&&R2.indexOf(name)<0)bad();else enter()}).catch(e=>{lgBusy(false);toast(netWhy(e),5000)})}}
 /* 처음 화면이 열리면 우리 반 명단을 미리 받아 둬요 */
 {const _ts=titleScr;titleScr=function(){const r=_ts.apply(this,arguments);try{LG.busy=false;if(ONLINE&&LG.cls&&!lgRoster(LG.cls))lgRosterFetch(LG.cls).catch(()=>{})}catch(e){}return r}}
+
+/* ===================== 바르미와 함께 (2026-12-10) =====================
+ * ① 들판에서 대표 바르미가 주인공 뒤를 통통 따라와요.
+ * ② 바르미가 가끔 한마디 해요. 내 집에서 바르미를 누르면 말해요. 진화할 때도 한마디 해요.
+ * ③ 틀리면 그 규칙을 잘 아는 내 바르미가 이름을 밝히고 힌트를 줘요.
+ * 선생님 설정: 따라다니기·말풍선을 따로 켜고 끌 수 있어요. */
+{const D={bariFollow:true,bariTalk:true};for(const k in D){CFG_DEF[k]=D[k];if(CFG[k]===undefined)CFG[k]=D[k]}
+ CFG_INFO.push(['bariFollow','바르미 따라다니기','b','들판에서 대표 바르미가 주인공 뒤를 따라다녀요.']);
+ CFG_INFO.push(['bariTalk','바르미 말풍선','b','바르미가 가끔 한마디 하고, 내 집에서 누르면 말해요.'])}
+const BTALK={
+ all:['같이 가자!','오늘은 어떤 친구를 만날까?','천천히 읽으면 다 보여!','틀려도 괜찮아. 다시 보면 돼!','나랑 같이 틀리몬을 바르미로 바꾸자!','저기 반짝이는 게 뭐지?','너랑 다니니까 신나!'],
+ '받침':['받침은 내가 지켜 줄게!','소리 나는 대로 말고, 받침을 꼭 남겨!','받침이 뒤로 넘어가도 제자리에 써야 해!'],
+ '소리':['소리가 비슷하면 한 번 더 살펴봐!','ㅐ랑 ㅔ, 헷갈리면 나를 불러!','소리 내어 읽어 보면 알 수 있어!'],
+ '낱말':['헷갈리는 낱말은 내 전문이야!','비슷해 보여도 뜻이 달라!','낱말째 기억하면 쉬워!'],
+ '띄어쓰기':['낱말과 낱말 사이는 한 칸!','띄어 쓰면 글이 숨을 쉬어!','붙일까 띄울까, 같이 생각해 보자!'],
+ '문장':['문장 끝에는 마침표 콕!','물을 때는 물음표를 잊지 마!','바른 문장은 내가 도와줄게!']};
+const BTALK_FR=['너랑 있으면 든든해!','오늘도 와 줘서 고마워!','우리 진짜 좋은 짝꿍이지?'];
+const BTALK_EVO={2:['나 더 똑똑해졌어!','새 맞춤법 기술을 배웠어!'],3:['이제 무엇이든 바르게 쓸 수 있어!','끝까지 함께해 줘서 고마워!']};
+function bariLine(m){const ty=SP[m.sp]&&SP[m.sp].ty,L=[...BTALK.all,...(BTALK[ty]||[]),...BTALK[ty]||[]];if((m.fr||0)>=30)L.push(...BTALK_FR);let t;do{t=L[Math.floor(Math.random()*L.length)]}while(L.length>1&&t===BSAY.last);return t}
+const BSAY={t:'',until:0,last:'',next:0};
+function bariSay(t,ms){if(!CFG.bariTalk)return;BSAY.t=t;BSAY.last=t;BSAY.until=Date.now()+(ms||3200)}
+/* 따라다니기: 주인공이 지나온 길을 기억해서 한 칸쯤 뒤를 따라와요 */
+const BF={hist:[],x:null,y:null,face:1};
+function bfReset(){BF.hist=[];BF.x=null;BF.y=null}
+function bfTrack(rx,ry){const h=BF.hist,l=h[h.length-1];if(!l||Math.hypot(l[0]-rx,l[1]-ry)>2.5){BF.hist=[[rx,ry]];BF.x=rx;BF.y=ry+.01;return}
+ if(Math.hypot(l[0]-rx,l[1]-ry)>.04)h.push([rx,ry]);if(h.length>80)h.shift();
+ let need=.95,px=rx,py=ry,tx=h[0][0],ty=h[0][1];for(let i=h.length-1;i>=0;i--){const d=Math.hypot(h[i][0]-px,h[i][1]-py);if(d>=need){const f=need/d;tx=px+(h[i][0]-px)*f;ty=py+(h[i][1]-py)*f;break}need-=d;px=h[i][0];py=h[i][1];tx=px;ty=py}
+ if(BF.x==null){BF.x=tx;BF.y=ty}const ox=BF.x;BF.x+=(tx-BF.x)*.35;BF.y+=(ty-BF.y)*.35;if(Math.abs(BF.x-ox)>.002)BF.face=BF.x>ox?-1:1}
+function bfDraw(now){const m=SV&&SV.team&&SV.team[0];if(!m)return; const img=hiSrc(mImg(m));if(!img||!img.complete||!img.naturalWidth)return;
+ const moving=Math.hypot((BF.hist[BF.hist.length-1]||[0,0])[0]-BF.x,(BF.hist[BF.hist.length-1]||[0,0])[1]-BF.y)>1.02;
+ const hop=Math.abs(Math.sin(now/140))*TS*(moving?.12:.03),h=TS*(.82+.08*(m.stage-1)),w=h*img.naturalWidth/img.naturalHeight;
+ const bx=BF.x*TS+TS/2,by=BF.y*TS+TS-TS*.06;
+ cx.save();cx.globalAlpha=.25;cx.fillStyle='#000';cx.beginPath();cx.ellipse(bx,by,w*.32,TS*.08,0,0,7);cx.fill();cx.restore();
+ cx.save();cx.translate(bx,by-hop);cx.scale(BF.face,1);cx.drawImage(img,-w/2,-h,w,h);cx.restore();
+ if(BSAY.t&&Date.now()<BSAY.until&&$('#mapS').classList.contains('on')){const fs=Math.max(12,TS*.3);cx.save();cx.font=`${fs}px Jua, sans-serif`;const tw=cx.measureText(BSAY.t).width+fs*1.1,th=fs*1.7,x0=bx-tw/2,y0=by-hop-h-th-TS*.12;
+  cx.fillStyle='rgba(255,252,236,.97)';cx.strokeStyle='#2c1e38';cx.lineWidth=Math.max(2,TS/22);cx.beginPath();cx.roundRect?cx.roundRect(x0,y0,tw,th,th/2):cx.rect(x0,y0,tw,th);cx.fill();cx.stroke();
+  cx.beginPath();cx.moveTo(bx-fs*.4,y0+th-1);cx.lineTo(bx,y0+th+fs*.5);cx.lineTo(bx+fs*.4,y0+th-1);cx.fill();cx.stroke();
+  cx.fillStyle='#3b2a18';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(BSAY.t,bx,y0+th/2+1);cx.restore()}}
+const BF_IMG={};function hiSrc(src){if(!src)return null;let i=BF_IMG[src];if(!i){i=new Image();i.src=src;BF_IMG[src]=i;if(Object.keys(BF_IMG).length>30)delete BF_IMG[Object.keys(BF_IMG)[0]]}return i}
+{const _hh=handHero;handHero=function(rx,ry,dk,now){if(!CFG.bariFollow||!SV||!SV.team||!SV.team[0])return _hh.apply(this,arguments);
+ try{bfTrack(rx,ry)}catch(e){}const behind=BF.y!=null&&BF.y<ry+.05;if(behind)try{bfDraw(now)}catch(e){}
+ const r=_hh.apply(this,arguments);if(!behind)try{bfDraw(now)}catch(e){}return r}}
+{const _ga=goArea;goArea=function(){bfReset();const r=_ga.apply(this,arguments);try{if(CFG.bariTalk&&SV&&SV.team&&SV.team[0])setTimeout(()=>bariSay(bariLine(SV.team[0])),900)}catch(e){}return r}}
+/* 들판에서 가끔 한마디 (30~55초마다, 창이 열려 있으면 쉬어요) */
+setInterval(()=>{try{if(!CFG.bariTalk||!SV||!SV.team||!SV.team[0])return;const p=$('#mapS');if(!p||!p.classList.contains('on')||$('#ov').classList.contains('on'))return;
+ const n=Date.now();if(n<BSAY.next)return;BSAY.next=n+30000+Math.random()*25000;bariSay(bariLine(SV.team[0]))}catch(e){}},4000);
+/* 내 집: 대표 바르미를 누르면 말해요 */
+function homeSay(el){const m=SV.team[0];if(!m||!CFG.bariTalk)return;const t=bariLine(m);BSAY.last=t;let b=document.getElementById('homeSay');if(b)b.remove();
+ b=document.createElement('div');b.id='homeSay';b.className='hsay';b.textContent=t;el.parentNode.style.position=el.parentNode.style.position||'relative';el.insertAdjacentElement('beforebegin',b);
+ el.animate([{transform:'translateY(0)'},{transform:'translateY(-10px)'},{transform:'translateY(0)'}],{duration:380});clearTimeout(homeSay.t);homeSay.t=setTimeout(()=>{b.remove()},3200)}
+{const st=document.createElement('style');st.textContent=`.hsay{position:absolute;left:50%;transform:translateX(-50%);top:-6px;z-index:3;background:#fffcec;border:3px solid #2c1e38;border-radius:16px;padding:5px 12px;font-size:15px;white-space:nowrap;max-width:92%;overflow:hidden;text-overflow:ellipsis;animation:hbi .3s ease-out;color:#3b2a18}
+.hsay:after{content:'';position:absolute;left:50%;bottom:-9px;margin-left:-7px;border:7px solid transparent;border-top-color:#2c1e38;border-bottom:0}
+.leadtap{cursor:pointer}`;document.head.appendChild(st)}
+{const _sh=shelterScr;shelterScr=function(){const r=_sh.apply(this,arguments);try{const m=SV.team[0];if(m&&CFG.bariTalk){const src=mImg(m);const el=[...document.querySelectorAll('#shelter img,#ov img,#page img')].find(x=>x.getAttribute('src')===src&&x.offsetWidth>=90);
+ if(el&&!el.dataset.say){el.dataset.say=1;el.classList.add('leadtap');el.addEventListener('click',()=>homeSay(el));
+  if(!homeSay.tip){homeSay.tip=1;setTimeout(()=>{if(el.isConnected)homeSay(el)},700)}}}}catch(e){}return r}}
+/* 진화할 때 한마디 */
+{const _es=evoShow;evoShow=function(e,cb){const r=_es.apply(this,arguments);try{const m=e.m||e,st=e.evo||m.stage,L=BTALK_EVO[st];if(L&&CFG.bariTalk){setTimeout(()=>{const box=document.querySelector('#ov .card');const h=box&&[...box.querySelectorAll('div')].find(d=>/진화했어요/.test(d.textContent)&&d.children.length===0);
+  const say=document.createElement('div');say.className='hsay';say.style.cssText='position:relative;left:auto;transform:none;top:auto;display:inline-block;margin:6px auto 0';say.textContent='💬 '+L[Math.floor(Math.random()*L.length)];
+  const img=box&&box.querySelector('img');if(img)img.insertAdjacentElement('afterend',say);else if(h)h.insertAdjacentElement('afterend',say)},900)}}catch(err){}return r}}
+/* 틀렸을 때: 그 규칙을 잘 아는 내 바르미가 이름을 밝히고 도와줘요 */
+function hintHelper(q){const T=SV.team||[];if(!q)return T[0];const sp=Object.keys(SP).find(k=>SP[k].rule===q.rule),ty=sp&&SP[sp].ty;
+ return T.find(m=>SP[m.sp].rule===q.rule)||T.find(m=>ty&&SP[m.sp].ty===ty)||T[0]}
+hintBubble=function(q,sub){const m=hintHelper(q);const exp=m&&q&&(SP[m.sp].rule===q.rule);
+ return `<div class="hintb">${m?`<img src="${mImg(m)}">`:''}<div>${m?`<div class="bs" style="margin:0 0 2px;color:#7a5a2a">${esc(stageName(m))}${exp?' · 내 전문이야!':''}</div>`:''}<div class="bt">💬 ${esc(hintOf(q))}</div>${sub?`<div class="bs">${sub}</div>`:''}</div></div>`};
 </script>
 </body></html>
