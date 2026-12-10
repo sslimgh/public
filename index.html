@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-10-5';
+var APP_BUILD = '2026-12-10-6';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -801,7 +801,7 @@ function pickQ(rule,kind,avoid){
  if(!c.length)c=QV.filter(q=>q.rule===rule&&fit(q));
  if(!c.length)c=QV.filter(fit);
  if(!c.length)c=QB.filter(fit);
- const t=c.filter(q=>q.tier===lv);const q=pick(t.length?t:c);
+ const t=c.filter(q=>q.tier===lv);const q=(typeof adaptPick==='function'&&CFG.adaptOn!==false)?adaptPick(c,lv,rule):pick(t.length?t:c);
  RECENT.push(q.id);if(RECENT.length>10)RECENT.shift();return q;
 }
 
@@ -1202,7 +1202,7 @@ function caught(){
  sfx('catch');vib([40,60,40]);
  ov(`<div class="card"><div style="font-size:22px">🎉 ${B.shiny?'✨ ':''}${esc(josa(s.n,'을','를'))} 데려왔어요!</div>${typeof nick==='function'?`<div class="small">${esc(nick())}의 새 친구가 되었어요!</div>`:''}<img class="big" src="${HI4(s.bari)}" style="${B.shiny?'filter:hue-rotate(160deg) saturate(1.4)':''}"><div class="small" style="margin:6px 0">${where}</div><button class="btn" onclick="ovOff();afterWin(${JSON.stringify(ev).replace(/"/g,'&quot;')})">좋아요!</button></div>`);
 }
-function overcome(){const n=SV.notes.find(x=>x.q===B.rv);if(!n||!B.rvOk)return;if(n.st===0){n.st=1;n.day=dayNum();SV.log.over++;misAdd('over');SV.items.candy++;toast('📒 극복! 성장 사탕을 받았어요')}else if(n.st===1){n.st=2;SV.log.full++;toast('🏅 완전 극복!')}}
+function overcome(){const n=SV.notes.find(x=>x.q===B.rv);if(!n||!B.rvOk)return;if(n.st===0){n.st=1;n.day=dayNum();SV.log.over++;misAdd('over');if(noteCandyOk()){SV.items.candy++;toast('📒 극복! 성장 사탕을 받았어요')}else toast('📒 극복! (오늘 사탕은 다 받았어요)')}else if(n.st===1){n.st=2;SV.log.full++;toast('🏅 완전 극복!')}}
 async function win(){
  const s=SP[B.sp];if(B.rival)return rivalNext();earn(CFG.coinWin);misAdd('win');SV.log.win=(SV.log.win||0)+1;fxAt('fx_burst','foe',{size:1.4});fxAt('fx_light','foe',{size:1.3,cls:'fxglow',ms:900});$('#foeImg').style.opacity=0;
  if(B.rv)overcome();
@@ -3311,9 +3311,9 @@ setInterval(()=>{try{if(!busy)regDone()}catch(e){}},5000);
 const HATS=[['none','없음','',0],['cap','야구모자','🧢',30],['ribbon','리본','🎀',30],['flower','꽃','🌼',40],['crown','왕관','👑',150],['wizard','마법사 모자','🎩',80],['star','별','⭐',60],['leaf','새싹','🌱',20],['explorer','탐험가 모자','🤠',50]];
 {const _hh=handHero;handHero=function(rx,ry,dk,now){const r=_hh.apply(this,arguments);try{if(r&&CFG.hatOn&&!window.HAT2&&SV.hat&&SV.hat!=='none'){const h=HATS.find(x=>x[0]===SV.hat);if(h){cx.save();cx.globalAlpha=1;const hi=im('H_hat_'+h[0]);if(hi.complete&&hi.naturalWidth){const w=TS*(CFG.hatSize||.78),hh=w*hi.naturalHeight/hi.naturalWidth;cx.drawImage(hi,rx*TS+TS/2-w/2,ry*TS+TS-TS*(CFG.hatY||1.42)-hh*.55,w,hh)}else{cx.fillStyle='#000';cx.font=`${TS*.62}px sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillText(h[2],rx*TS+TS/2,ry*TS+TS-TS*1.38)}cx.restore()}}}catch(e){}return r}}
 function hatScr(){SV.hats=SV.hats||{none:1};ov(`<div class="card" style="text-align:center"><div style="font-size:19px">👒 주인공 꾸미기</div><div class="small">🪙 ${SV.coin||0}개 · 한 번 사면 계속 쓸 수 있어요</div>
- <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0">${HATS.map(h=>{const own=SV.hats[h[0]],on=(SV.hat||'none')===h[0];return `<button class="mini" style="${on?'background:#ffd54a':''}" onclick="hatPick('${h[0]}')">${h[0]==='none'?'<div class="hatno">🙂</div>':AI('hat_'+h[0],'hati')} ${h[1]}<br><small>${on?'쓰는 중':own?'가지고 있음':'🪙 '+h[3]}</small></button>`}).join('')}</div>
+ <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0">${HATS.map(h=>{const own=SV.hats[h[0]],on=(SV.hat||'none')===h[0];return `<button class="mini" style="${on?'background:#ffd54a':''}" onclick="hatPick('${h[0]}')">${h[0]==='none'?'<div class="hatno">🙂</div>':AI('hat_'+h[0],'hati')} ${h[1]}<br><small>${on?'쓰는 중':own?'가지고 있음':'🪙 '+hatPrice(h)}</small></button>`}).join('')}</div>
  <button class="btn w sm" onclick="ovOff()">닫기</button></div>`)}
-function hatPick(k){const h=HATS.find(x=>x[0]===k);SV.hats=SV.hats||{none:1};if(!SV.hats[k]){if((SV.coin||0)<h[3]){toast('동전이 모자라요');return}SV.coin-=h[3];SV.hats[k]=1;toast(h[1]+'를 샀어요! 👒')}SV.hat=k;save();hatScr()}
+function hatPick(k){const h=HATS.find(x=>x[0]===k);SV.hats=SV.hats||{none:1};if(!SV.hats[k]){const pr=hatPrice(h);if((SV.coin||0)<pr){toast('동전이 모자라요');return}SV.coin-=pr;SV.hats[k]=1;toast(jo(h[1],'을','를')+' 샀어요! 👒')}SV.hat=k;save();hatScr()}
 
 /* ---------- 친구 카드 ---------- */
 let RK_LIST=[];
@@ -4855,7 +4855,7 @@ async function nfPick(ok){if(!NF||NF.busy)return;NF.busy=1;const {q,n}=NF;const 
   $$('#ov .rch button').forEach(b=>b.disabled=true);await sleep(60);st.classList.remove('mess');st.classList.add('ok');[...st.children].forEach((s,i)=>setTimeout(()=>{s.style.transform='none';s.style.opacity=1},i*70));await sleep(600+A.length*70)}
  try{const f=$('#ov .nfq');if(f&&q.s&&q.s.includes('___'))f.innerHTML=esc(q.s).replace('___',`<b style="color:#2e7d32">${qv(q,q.a)}</b>`)}catch(e){}
  let msg2='',rw='';
- if(n.st===0){n.st=1;n.day=dayNum();SV.log.over=(SV.log.over||0)+1;misAdd('over');SV.items.candy=(SV.items.candy||0)+1;msg2='고침 완료!';rw='🍬 성장 사탕 1개 · 3일 뒤 한 번 더 확인해요'}
+ if(n.st===0){n.st=1;n.day=dayNum();SV.log.over=(SV.log.over||0)+1;misAdd('over');const gc=noteCandyOk();if(gc)SV.items.candy=(SV.items.candy||0)+1;msg2='고침 완료!';rw=gc?'🍬 성장 사탕 1개 · 3일 뒤 한 번 더 확인해요':'🍬 오늘 사탕은 다 받았어요 · 3일 뒤 한 번 더 확인해요'}
  else if(n.st===1){n.st=2;SV.log.full=(SV.log.full||0)+1;msg2='완전히 고침!';rw='이제 이 글자는 완전히 내 것이에요'}
  save();
  const box=$('#ov .rf');if(box){box.querySelector('.rch')&&box.querySelector('.rch').remove();box.querySelector('.small')&&box.querySelector('.small').remove();box.querySelector('.hintb')&&box.querySelector('.hintb').remove();
@@ -5229,5 +5229,25 @@ function hintHelper(q){const T=SV.team||[];if(!q)return T[0];const sp=Object.key
  return T.find(m=>SP[m.sp].rule===q.rule)||T.find(m=>ty&&SP[m.sp].ty===ty)||T[0]}
 hintBubble=function(q,sub){const m=hintHelper(q);const exp=m&&q&&(SP[m.sp].rule===q.rule);
  return `<div class="hintb">${m?`<img src="${mImg(m)}">`:''}<div>${m?`<div class="bs" style="margin:0 0 2px;color:#7a5a2a">${esc(stageName(m))}${exp?' · 내 전문이야!':''}</div>`:''}<div class="bt">💬 ${esc(hintOf(q))}</div>${sub?`<div class="bs">${sub}</div>`:''}</div></div>`};
+
+/* ===================== 공책 사탕 한도 · 꾸미기 가격 · 난이도 자동 조절 · 전설 그림 크기 (2026-12-10) ===================== */
+{const D={noteCandyMax:5,adaptOn:true};for(const k in D){CFG_DEF[k]=D[k];if(CFG[k]===undefined)CFG[k]=D[k]}
+ HATS.forEach(h=>{if(h[0]==='none')return;const k='hatP_'+h[0];CFG_DEF[k]=h[3];if(CFG[k]===undefined)CFG[k]=h[3]});
+ CFG_INFO.push(['noteCandyMax','공책 고치기 사탕 하루 최대','n','공책에서 틀린 낱말을 고치면 사탕을 받아요. 하루에 이 개수까지만 주고, 넘으면 고치기만 돼요.',0,30]);
+ CFG_INFO.push(['adaptOn','난이도 자동 조절','b','아이마다 규칙별로 맞힌 비율을 보고, 자주 틀리면 쉬운 문제를, 잘 맞히면 조금 어려운 문제도 섞어 내요.']);
+ HATS.forEach(h=>{if(h[0]!=='none')CFG_INFO.push(['hatP_'+h[0],'꾸미기 가격: '+h[2]+' '+h[1],'n','동전 몇 개에 살 수 있는지 정해요.',0,999])})}
+function hatPrice(h){const v=CFG['hatP_'+h[0]];return (v===undefined||v===null||v==='')?h[3]:Math.max(0,+v||0)}
+function noteCandyOk(){const d=dayNum();if(!SV.ncd||SV.ncd.d!==d)SV.ncd={d,n:0};const mx=CFG.noteCandyMax==null?5:+CFG.noteCandyMax;if(SV.ncd.n>=mx)return false;SV.ncd.n++;return true}
+/* 난이도: 규칙별 최근 10번 첫 시도 정답률을 보고 문제 수준을 골라요
+ * - 정답률 50% 미만이면 가장 쉬운 문제 위주 + 저학년(1~2학년) 문제를 더 자주
+ * - 정답률 85% 이상이면 한 단계 어려운 문제도 가끔 섞어요
+ * - 나머지는 지금 수준 6 : 한 단계 쉬운 것 3 : 한 단계 어려운 것 1 */
+function adaptPick(c,lv,rule){const m=(SV.mast&&SV.mast[rule])||[];const acc=m.length>=4?m.reduce((a,b)=>a+b,0)/m.length:null;
+ let L=lv;if(acc!==null&&acc<.5)L=0;
+ const w=q=>{const d=q.tier-L;let x=d===0?6:d===-1?3:d===1?((acc===null||acc>=.85)?1.5:(acc>=.65?.8:0)):d<-1?1:0;
+  if(acc!==null&&acc<.5&&(q.g||0)<=2)x*=2;return x};
+ const cnt={};c.forEach(q=>cnt[q.tier]=(cnt[q.tier]||0)+1);const W=c.map(q=>w(q)/cnt[q.tier]),T=W.reduce((a,b)=>a+b,0);if(!T)return pick(c);let r=Math.random()*T;for(let i=0;i<c.length;i++){r-=W[i];if(r<=0)return c[i]}return c[c.length-1]}
+/* 전설 바르미 등 큰 그림: 바르미 정보 창에서 화면을 넘지 않게 */
+{const st=document.createElement('style');st.textContent=`.dexi{max-width:min(240px,64vw)!important;max-height:240px!important;width:auto;height:auto;object-fit:contain}`;document.head.appendChild(st)}
 </script>
 </body></html>
