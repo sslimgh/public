@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-10-3';
+var APP_BUILD = '2026-12-10-4';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -5176,14 +5176,22 @@ function bariSay(t,ms){if(!CFG.bariTalk)return;BSAY.t=t;BSAY.last=t;BSAY.until=D
 /* 따라다니기: 주인공이 지나온 길을 기억해서 한 칸쯤 뒤를 따라와요 */
 const BF={hist:[],x:null,y:null,face:1};
 function bfReset(){BF.hist=[];BF.x=null;BF.y=null}
-function bfTrack(rx,ry){const h=BF.hist,l=h[h.length-1];if(!l||Math.hypot(l[0]-rx,l[1]-ry)>2.5){BF.hist=[[rx,ry]];BF.x=rx;BF.y=ry+.01;return}
- if(Math.hypot(l[0]-rx,l[1]-ry)>.04)h.push([rx,ry]);if(h.length>80)h.shift();
- let need=.95,px=rx,py=ry,tx=h[0][0],ty=h[0][1];for(let i=h.length-1;i>=0;i--){const d=Math.hypot(h[i][0]-px,h[i][1]-py);if(d>=need){const f=need/d;tx=px+(h[i][0]-px)*f;ty=py+(h[i][1]-py)*f;break}need-=d;px=h[i][0];py=h[i][1];tx=px;ty=py}
- if(BF.x==null){BF.x=tx;BF.y=ty}const ox=BF.x;BF.x+=(tx-BF.x)*.35;BF.y+=(ty-BF.y)*.35;if(Math.abs(BF.x-ox)>.002)BF.face=BF.x>ox?-1:1}
+function bfTrack(rx,ry,dk){const h=BF.hist,l=h[h.length-1];BF.hx=rx;BF.hy=ry;
+ const back={f:[0,-1],b:[0,1],s:[flip?1:-1,0]}[dk]||[0,1];
+ if(!l||Math.hypot(l[0]-rx,l[1]-ry)>2.5){BF.hist=[[rx+back[0]*BF_D,ry+back[1]*BF_D],[rx,ry]];BF.x=rx+back[0]*BF_D;BF.y=ry+back[1]*BF_D;BF.sx=back[1]<0?.8:0;if(BF.sx)BF.side=.8;return}
+ if(Math.hypot(l[0]-rx,l[1]-ry)>.04)h.push([rx,ry]);if(h.length>120)h.shift();
+ let need=BF_D,px=rx,py=ry,tx=null,ty=null;for(let i=h.length-1;i>=0;i--){const d=Math.hypot(h[i][0]-px,h[i][1]-py);if(d>=need&&d>0){const f=need/d;tx=px+(h[i][0]-px)*f;ty=py+(h[i][1]-py)*f;break}need-=d;px=h[i][0];py=h[i][1]}
+ if(tx==null){tx=px;ty=py}
+ /* 그래도 너무 가까우면(길이 짧을 때) 뒤쪽으로 밀어 둬요 */
+ if(Math.hypot(tx-rx,ty-ry)<BF_D*.8){tx=rx+back[0]*BF_D;ty=ry+back[1]*BF_D}
+ if(BF.x==null){BF.x=tx;BF.y=ty}const ox=BF.x;BF.x+=(tx-BF.x)*.3;BF.y+=(ty-BF.y)*.3;if(Math.abs(BF.x-ox)>.002)BF.face=BF.x>ox?-1:1;
+ /* 주인공 뒤쪽 위에 있으면(아래로 걸을 때) 살짝 옆으로 비켜 서요 */
+ const want=(BF.y<ry-.3&&Math.abs(BF.x-rx)<.5)?(BF.side||.8):0;if(want)BF.side=want;BF.sx=(BF.sx||0)+(want-(BF.sx||0))*.2}
+const BF_D=1.3;
 function bfDraw(now){const m=SV&&SV.team&&SV.team[0];if(!m)return; const img=hiSrc(mImg(m));if(!img||!img.complete||!img.naturalWidth)return;
- const moving=Math.hypot((BF.hist[BF.hist.length-1]||[0,0])[0]-BF.x,(BF.hist[BF.hist.length-1]||[0,0])[1]-BF.y)>1.02;
+ const moving=Math.hypot((BF.hist[BF.hist.length-1]||[0,0])[0]-BF.x,(BF.hist[BF.hist.length-1]||[0,0])[1]-BF.y)>BF_D+.05;
  const hop=Math.abs(Math.sin(now/140))*TS*(moving?.12:.03),h=TS*(.82+.08*(m.stage-1)),w=h*img.naturalWidth/img.naturalHeight;
- const bx=BF.x*TS+TS/2,by=BF.y*TS+TS-TS*.06;
+ const bx=(BF.x+(BF.sx||0))*TS+TS/2,by=BF.y*TS+TS-TS*.06;
  cx.save();cx.globalAlpha=.25;cx.fillStyle='#000';cx.beginPath();cx.ellipse(bx,by,w*.32,TS*.08,0,0,7);cx.fill();cx.restore();
  cx.save();cx.translate(bx,by-hop);cx.scale(BF.face,1);cx.drawImage(img,-w/2,-h,w,h);cx.restore();
  if(BSAY.t&&Date.now()<BSAY.until&&$('#mapS').classList.contains('on')){const fs=Math.max(12,TS*.3);cx.save();cx.font=`${fs}px Jua, sans-serif`;const tw=cx.measureText(BSAY.t).width+fs*1.1,th=fs*1.7,x0=bx-tw/2,y0=by-hop-h-th-TS*.12;
@@ -5192,7 +5200,7 @@ function bfDraw(now){const m=SV&&SV.team&&SV.team[0];if(!m)return; const img=hiS
   cx.fillStyle='#3b2a18';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(BSAY.t,bx,y0+th/2+1);cx.restore()}}
 const BF_IMG={};function hiSrc(src){if(!src)return null;let i=BF_IMG[src];if(!i){i=new Image();i.src=src;BF_IMG[src]=i;if(Object.keys(BF_IMG).length>30)delete BF_IMG[Object.keys(BF_IMG)[0]]}return i}
 {const _hh=handHero;handHero=function(rx,ry,dk,now){if(!CFG.bariFollow||!SV||!SV.team||!SV.team[0])return _hh.apply(this,arguments);
- try{bfTrack(rx,ry)}catch(e){}const behind=BF.y!=null&&BF.y<ry+.05;if(behind)try{bfDraw(now)}catch(e){}
+ try{bfTrack(rx,ry,dk)}catch(e){}const behind=BF.y!=null&&BF.y<ry+.05;if(behind)try{bfDraw(now)}catch(e){}
  const r=_hh.apply(this,arguments);if(!behind)try{bfDraw(now)}catch(e){}return r}}
 {const _ga=goArea;goArea=function(){bfReset();const r=_ga.apply(this,arguments);try{if(CFG.bariTalk&&SV&&SV.team&&SV.team[0])setTimeout(()=>bariSay(bariLine(SV.team[0])),900)}catch(e){}return r}}
 /* 들판에서 가끔 한마디 (30~55초마다, 창이 열려 있으면 쉬어요) */
