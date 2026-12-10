@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-09-9';
+var APP_BUILD = '2026-12-10';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -5121,5 +5121,12 @@ function hatIn(k,i,ww,hh){if(!CFG.hatOn||!SV.hat||SV.hat==='none')return;const H
   cx.drawImage(hm,hx-w/2,hy-h2*.62+hh*(+CFG.hatDY||0)/100,w,h2)}
  else{cx.font=`${TS*.6}px sans-serif`;cx.textAlign='center';cx.textBaseline='alphabetic';cx.fillText(H_[2],hx,hy+TS*.22)}}
 {CFG_DEF.hatDY=0;if(CFG.hatDY===undefined)CFG.hatDY=0;CFG_INFO.push(['hatDY','모자 높이 조금 고치기','n','모자가 너무 뜨면 + 쪽, 너무 내려오면 - 쪽으로 조금씩 바꿔요. (0이 기본)',-20,20])}
+
+/* 진화 차이가 작은 바르미 14마리 2·3단계 그림 칸 (그림/바르미_이름_2.png) — 그림이 없으면 지금 그림 그대로 */
+[['m6','연필'],['m16','종이학'],['w2','열쇠'],['w12','나팔'],['v4','사잇'],['n6','후후'],['n11','오리'],['n16','박쥐'],['d13','모래시계'],['d14','조개'],['d15','별모래'],['f6','쌍쌍'],['y4','틈새'],['y6','만만']].forEach(([sp,n])=>{[2,3].forEach(st=>GR.push(['바르미_'+n+'_'+st,'b_'+sp+'_'+st,'','바르미 '+n+' '+st+'단계']))});
+
+/* 작은 휴대폰에서 낱말 중간이 잘려 다음 줄로 넘어가지 않게 (예: '이기|기') */
+{const st=document.createElement('style');st.textContent=`#ov,#page,#hud,.card,button{word-break:keep-all;overflow-wrap:break-word}
+.tb td:first-child{white-space:normal}.tb{table-layout:auto;max-width:100%}`;document.head.appendChild(st)}
 </script>
 </body></html>
