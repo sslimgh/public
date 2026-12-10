@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-10-7';
+var APP_BUILD = '2026-12-10-8';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -3411,7 +3411,7 @@ CFG_INFO.push(['bgmOn','배경음악','b','지역마다 다른 음악이 흘러�
  ['sfxVol','효과음 크기','n','처음 크기예요. 학생이 설정에서 자기 크기로 바꿀 수 있어요.',0,100],
  ['stepSnd','발소리','b','걸을 때 땅에 따라 작은 발소리가 나요.']);
 /* 소리마다 크기는 만들 때 고르게 맞춰 두었어요. 여기 숫자는 상황에 맞춘 작은 조정만 해요. */
-const SND={buf:{},ld:null,gain:{click:.7,s_grass:.55,s_stone:.5,s_sand:.55,s_wood:.55},
+const SND={buf:{},ld:null,gain:{click:.7,s_grass:.275,s_stone:.25,s_sand:.275,s_wood:.275},
  alias:{pop:['click',1.25],select:['click',1.1],bonk:['hit',1.15],wobble:['shake',1],streak:['title',1],step1:['s_grass',1],step2:['s_grass',1.05],open:null,close:null}};
 function sndMuted(){return !!(SV&&SV.set&&SV.set.mute)}
 function sfxVolNow(){const v=SV&&SV.set&&SV.set.sfxV!=null?SV.set.sfxV:CFG.sfxVol;return Math.max(0,Math.min(100,+v||0))/100}
@@ -3643,7 +3643,7 @@ function recKey(g,s){return g+(PG[g].speed?':'+s:'');}
 function playHub(){if(!CFG.pgOn){toast('선생님이 놀이터를 닫아 두었어요');return}show('play');cancelAnimationFrame(praf);P=null;
  const R=recs();
  $('#play').innerHTML=`<div class="top"><button class="back" onclick="pgBack()">←</button><div class="tag">🎮 놀이터 · ${esc(zoneTxt())}</div></div>
- <div class="body"><div class="pgsub">문제는 지금 열린 구역(${esc(zoneTxt())})에서 나와요.</div>
+ <div class="body"><div class="pgsub">문제는 지금 열린 구역(${esc(zoneTxt())})에서 나와요.</div>${CFG.pgBoard!==false?`<button class="btn w" style="width:100%;margin:4px 0 2px" onclick="pgBoardScr()">🏆 반 기록</button>`:''}
  ${Object.keys(PG).map(k=>{const g=PG[k];const lock=g.need&&!areaOpen(g.need);const best=Math.max(0,...Object.keys(R).filter(x=>x.split(':')[0]===k).map(x=>(R[x][0]||{}).s||0));
   return `<div class="pgcard ${lock?'lock':''}" onclick="${lock?`toast('띄어쓰기 사막(1~2학년, 3~4학년, 5~6학년 구역)이 열리면 할 수 있어요',2400)`:`playPrep('${k}')`}">
   <div class="pgi">${lock?'🔒':ico(g.im,g.ic)}</div><div class="pgt"><b>${g.n}</b><small>${lock?'띄어쓰기 사막이 열리면 할 수 있어요':g.d}</small>${best&&!lock?`<span class="pgb">내 최고 ${best}점</span>`:''}</div></div>`;}).join('')}
@@ -3657,17 +3657,18 @@ function pgClean(){if(P){if(P.key)document.removeEventListener('keydown',P.key);
 function pgFit(){if(!P||!P.cv)return;const r=P.cv.getBoundingClientRect();if(!r.width||!r.height)return;if(Math.abs(r.width-P.W)<2&&Math.abs(r.height-P.H)<2)return;P.cv.width=r.width*P.dp;P.cv.height=r.height*P.dp;P.W=r.width;P.H=r.height}
 window.addEventListener('resize',()=>{try{pgFit()}catch(e){}});
 function playStart(g,s){pgClean();show('play');try{ovOff()}catch(e){}try{const t=$('#toast');if(t)t.style.display='none'}catch(e){}
- P={g,s,m:SPD[s].m,x:SPD[s].x,score:0,combo:0,maxc:0,hearts:3,ok:0,tot:0,wrongs:[],t:0,last:performance.now(),done:false,fx:[]};
- $('#play').innerHTML=`<div class="phud"><button class="back" onclick="playQuit()">✕</button><div class="ph-mid"><span class="pzone">${esc(zoneTxt())}</span><b id="pScore">0</b><span id="pCombo"></span></div><div id="pHearts"></div></div>
+ P={g,s,m:SPD[s].m,x:SPD[s].x,score:0,combo:0,maxc:0,hearts:3,ok:0,tot:0,wrongs:[],t:0,last:performance.now(),done:false,fx:[],best:(((SV.pgRec||{})[g]||{}).b)||0,beat:0};
+ $('#play').innerHTML=`<div class="phud"><button class="back" onclick="playQuit()">✕</button><div class="ph-mid"><span class="pzone">${esc(zoneTxt())}</span><b id="pScore">0</b><span id="pCombo"></span><span id="pBest"></span></div><div id="pHearts"></div></div>
  <div id="pArea"></div><div id="pFx"></div>`;
  ({run:runInit,guard:guardInit,fish:fishInit})[g]();pHud();P.pause=true;P.cd=1;const me=P;[[0,'3'],[650,'2'],[1300,'1'],[1950,'출발!']].forEach(([t,w])=>setTimeout(()=>{if(P!==me||P.done)return;pStamp(w);snd(w==='출발!'?'ok':'hit',{rate:w==='출발!'?1:.62});if(w==='출발!'){P.pause=false;P.cd=0;P.last=performance.now()}},t));P.last=performance.now();praf=requestAnimationFrame(pLoop);}
 function pLoop(now){if(!P||P.done)return;const dt=Math.min(.05,(now-P.last)/1000);P.last=now;if(P.cd){try{({run:runUpd,guard:guardUpd,fish:fishDraw})[P.g](0)}catch(e){}}if(!P.pause){P.t+=dt;({run:runUpd,guard:guardUpd,fish:fishUpd})[P.g](dt);}try{pgSpeedFx(dt)}catch(e){}praf=requestAnimationFrame(pLoop);}
-function pHud(){if(!P)return;$('#pScore').textContent=Math.floor(P.score);$('#pHearts').innerHTML=P.g==='fish'?`<span class="ptime">⏱ ${Math.max(0,Math.ceil(P.left||0))}</span>`:`<span class="phearts">${[0,1,2].map(i=>hasImg('ic_heart')?`<img src="${img('ic_heart')}" class="${i<P.hearts?'':'off'}">`:(i<P.hearts?'❤️':'🤍')).join('')}</span>`;}
+function pHud(){if(!P)return;$('#pScore').textContent=Math.floor(P.score);try{const bl=$('#pBest');if(bl)bl.innerHTML=P.best>0?(P.score>P.best?'🏆 최고 기록 갱신 중!':`🏆 내 최고 ${P.best} · ${Math.max(0,P.best-Math.floor(P.score))}점 남음`):''}catch(e){}$('#pHearts').innerHTML=P.g==='fish'?`<span class="ptime">⏱ ${Math.max(0,Math.ceil(P.left||0))}</span>`:`<span class="phearts">${[0,1,2].map(i=>hasImg('ic_heart')?`<img src="${img('ic_heart')}" class="${i<P.hearts?'':'off'}">`:(i<P.hearts?'❤️':'🤍')).join('')}</span>`;}
 function pStamp(t,c){const e=document.createElement('div');e.className='stamp';e.textContent=t;if([...t].length>8)e.style.fontSize=Math.max(20,Math.floor(320/[...t].length))+'px';if(c)e.style.color=c;$('#pFx').appendChild(e);setTimeout(()=>e.remove(),900);}
 function pGood(base){P.combo++;P.maxc=Math.max(P.maxc,P.combo);P.ok++;P.tot++;const fev=P.combo>=10,add=Math.round(base*P.x*(1+Math.min(10,P.combo)*.1)*(fev?1.5:1));P.score+=add;snd('ok',{rate:1+Math.min(8,P.combo)*.04});{const c=$('#pCombo');if(c){c.textContent=P.combo>=2?P.combo+' 콤보'+(fev?' 🔥':''):'';c.classList.remove('bump');void c.offsetWidth;c.classList.add('bump')}}try{if(BGM.el)BGM.el.playbackRate=fev?1.1:1}catch(e){}
- if(P.combo===10){pStamp('🔥 피버! 점수 1.5배');flash(.5);snd('reward')}else if(P.combo>0&&P.combo%5===0){pStamp(`${P.combo}콤보!`);flash(.4);}pHud();return add;}
+ if(P.combo===10){pStamp('🔥 피버! 점수 1.5배');flash(.5);snd('reward')}else if(P.combo>0&&P.combo%5===0){pStamp(`${P.combo}콤보!`);flash(.4);}else if(P.combo===3){pStamp('✨ 3연속!');flash(.25);try{pgSpark()}catch(e){}}
+ if(P.best>0&&!P.beat&&P.score>P.best){P.beat=1;setTimeout(()=>{if(P&&!P.done){pStamp('🏆 내 최고 기록 넘었다!');snd('reward')}},400)}pHud();return add;}
 function pBad(q,given){{const c=$('#pCombo');if(c)c.textContent=''}try{if(BGM.el)BGM.el.playbackRate=1}catch(e){}if(P.combo>=10)setTimeout(()=>P&&!P.done&&pStamp('피버 끝!','#ffb3b3'),500);P.combo=0;P.tot++;snd('bad');$('#play').classList.add('shake');setTimeout(()=>$('#play').classList.remove('shake'),400);
- if(q){P.wrongs.push(q);pgNote(q);}pHud();}
+ if(q){P.wrongs.push(q);pgNote(q);try{if(CFG.pgFb!==false)pgFbShow(q,given)}catch(e){}}pHud();}
 function pgResume(){if(!P)return;if(!P.cd)P.pause=false;P.last=performance.now()}window.pgResume=pgResume;
 function playQuit(){if(!P||P.done)return;P.pause=true;ov(`<div class="card" style="text-align:center"><div style="font-size:19px;font-weight:900;margin-bottom:12px">그만할까요?</div><div class="row"><button class="btn w sm" onclick="ovOff();pgResume()">계속하기</button><button class="btn sm" onclick="ovOff();playEnd(true)">그만하기</button></div></div>`);}
 function playEnd(quit){if(!P||P.done)return;if(P.key)document.removeEventListener('keydown',P.key);P.done=true;cancelAnimationFrame(praf);
@@ -3677,14 +3678,14 @@ function playEnd(quit){if(!P||P.done)return;if(P.key)document.removeEventListene
  const top=(R[key]||[]),best=top[0]?top[0].s:0,tenth=top.length>=10?top[9].s:0;
  const msg=quit?'다음에 또 도전해요!':rank&&rank<=10?`🏆 새 기록! ${rank}위!`:`다음번에 힘내 보자!${tenth?` 10위까지 ${tenth-sc+1}점`:''}`;
  if(rank&&rank<=10)snd('catch');
- const W=[...new Map(P.wrongs.map(q=>[q.id,q])).values()].slice(0,6);
+ const W=[...new Map(P.wrongs.map(q=>[q.id,q])).values()].slice(0,3);try{if(!quit)pgRecSave(P.g,sc)}catch(e){}
  $('#play').innerHTML=`<div class="top"><button class="back" onclick="playHub()">←</button><div class="tag">${PG[P.g].ic} ${PG[P.g].n}${PG[P.g].speed?' · '+SPD[P.s].n:''}</div></div>
  <div class="body"><div class="pend">${rank&&rank<=3?AI(['','medal_g','medal_s','medal_b'][rank],'ptrophy'):rank&&rank<=10?AI('pg_trophy','ptrophy'):''}<div class="pmsg ${rank&&rank<=10?'win':''}">${msg}</div><div class="psc">${sc}<small>점</small></div>
  <div class="pst">맞힌 문제 ${P.ok} · 최고 콤보 ${P.maxc}</div>${quit?'':`<div class="pcoin">🪙 동전 +${coin}${coin===0&&pgLeft()<=0?' <small>(오늘 받을 동전은 다 받았어요)</small>':''}</div>`}
  <div class="pboard" id="pBoard"><div class="pbh">🏅 순위표 <small>(이 기기 기록${PG[P.g].speed?' · '+SPD[P.s].n:''})</small></div>
  ${top.length?top.map((r,i)=>`<div class="pbr ${rank===i+1?'me':''}"><span>${i+1}</span><b>${esc(r.n)}</b><em>${r.s}점</em></div>`).join(''):'<div class="pbr">아직 기록이 없어요</div>'}</div>
- ${W.length?`<div class="pwr"><div class="pbh">📒 다시 보면 좋은 말</div>${W.map(q=>`<div class="pw"><span class="badw">${esc(q.b)}</span> → <b>${esc(q.a)}</b></div>`).join('')}</div>`:''}
- <div class="row"><button class="btn w" onclick="playHub()">놀이터</button><button class="btn o" onclick="playStart('${P.g}','${P.s}')">다시 하기</button></div></div></div>`
+ ${W.length?`<div class="pwr"><div class="pbh">📒 오늘 헷갈린 낱말</div>${W.map(q=>`<div class="pw"><span class="badw">${esc(q.b)}</span> → <b>${esc(q.a)}</b><div class="pwt">💡 ${esc(pgTip(q))}</div></div>`).join('')}</div>`:(quit?'':`<div class="pwr" style="text-align:center">🌟 이번 판은 하나도 안 틀렸어요!</div>`)}
+ ${CFG.pgBoard!==false?`<button class="btn w" style="width:100%;margin-bottom:8px" onclick="pgBoardScr('${P.g}')">🏆 반 기록 보기</button>`:''}<div class="row"><button class="btn w" onclick="playHub()">놀이터</button><button class="btn o" onclick="playStart('${P.g}','${P.s}')">다시 하기</button></div></div></div>`
 }
 
 // ===== 1. 바른길 달리기 =====
@@ -3767,28 +3768,28 @@ function guardInit(){$('#pArea').innerHTML=`<canvas id="gCv"></canvas><div class
  cv.onpointerdown=e=>{const rr=cv.getBoundingClientRect();const X=e.clientX-rr.left,Y=e.clientY-rr.top;
   const hit=P.mons.filter(m=>!m.gone&&X>m.x-m.w/2&&X<m.x+m.w/2&&Y>m.y-m.h&&Y<m.y).sort((a,b)=>b.y-a.y)[0];if(hit)guardTap(hit);};}
 function guardSpawn(){if(!P.pool.length)P.pool=shuf(poolWords());const q=P.pool.pop();const wrong=Math.random()<.6;
- const lanes=[0,1,2].filter(l=>!P.mons.some(m=>!m.gone&&m.lane===l&&m.p<.25));if(!lanes.length)return;
- P.mons.push({q,txt:wrong?q.b:q.a,wrong,lane:pick(lanes),p:0,img:guardMon(),sp:(.07+Math.min(.06,P.el*.0008))*P.m,gone:false,wob:Math.random()*6,zz:.08+Math.random()*.14,zf:5+Math.random()*7,zph:Math.random()*6.28,dash:Math.random()<.35?.3+Math.random()*.4:9});}
+ if(P.mons.some(m=>!m.gone&&m.p<.16)){P.spawn=.25;return}const lanes=[0,1,2].filter(l=>!P.mons.some(m=>!m.gone&&m.lane===l&&m.p<.45)&&!P.mons.some(m=>!m.gone&&Math.abs(m.lane-l)===1&&Math.abs(m.p-0)<.3));if(!lanes.length){P.spawn=.3;return}
+ const spc=(typeof pgSpecial==='function'&&wrong)?pgSpecial(P):null;P.mons.push({spc,hp:spc?spc.taps:1,q,txt:wrong?q.b:q.a,wrong,lane:pick(lanes),p:0,img:guardMon(),sp:(.07+Math.min(.06,P.el*.0008))*P.m,gone:false,wob:Math.random()*6,zz:.03+Math.random()*.04,zf:5+Math.random()*7,zph:Math.random()*6.28,dash:Math.random()<.35?.3+Math.random()*.4:9});}
 function guardUpd(dt){const x=P.ctx,W=P.W,H=P.H;P.el+=dt;x.setTransform(P.dp,0,0,P.dp,0,0);
  const bg=im('pg_guard');if(bg.complete&&bg.width){const s=Math.max(W/bg.width,H/bg.height);x.drawImage(bg,(W-bg.width*s)/2,(H-bg.height*s)/2,bg.width*s,bg.height*s);}else{x.fillStyle='#7cc35a';x.fillRect(0,0,W,H);}
  P.spawn-=dt;if(P.spawn<=0){guardSpawn();P.spawn=Math.max(.9,2.4-P.el*.016)/P.m;}
  const gy=H*.86;P._gy=gy;
  P.mons.sort((a,b)=>a.p-b.p);
  for(const m of P.mons){if(m.gone){m.ft-=dt;continue;}
-  m.p+=dt*m.sp*(m.p>m.dash&&m.p<m.dash+.12?2.4:1);const s=.45+.55*m.p;const lx=Math.max(.12,Math.min(.88,[.2,.5,.8][m.lane]+Math.sin(m.p*m.zf+m.zph)*m.zz*(.6+m.p)));const cx=W/2+(lx-.5)*W*(.6+.4*m.p);const y=H*.18+(gy-H*.18)*m.p;
+  if(!(typeof pgBlocked==='function'&&pgBlocked(m,P.mons)))m.p+=dt*m.sp*(m.p>m.dash&&m.p<m.dash+.12?2.4:1);const s=.45+.55*m.p;const lx=Math.max(.12,Math.min(.88,[.2,.5,.8][m.lane]+Math.sin(m.p*m.zf+m.zph)*m.zz*(.6+m.p)));const cx=W/2+(lx-.5)*W*(.6+.4*m.p);const y=H*.18+(gy-H*.18)*m.p;
   const I=im(m.img);if(!I.width)continue;const h=H*.22*s,w=h*I.width/I.height;m.x=cx;m.y=y;m.w=w;m.h=h;
-  x.save();x.shadowColor='#fff';x.shadowBlur=8;x.drawImage(I,cx-w/2,y-h+Math.sin(P.el*8+m.wob)*3,w,h);x.restore();
-  const sg=im('p_sign'),bob=Math.sin(P.el*8+m.wob)*3;const sw0=Math.max(w*1.0,H*.075*s*3),sh0=sg.width?sw0*sg.height/sg.width:sw0*.55;const sx0=cx-sw0/2,sy0=y-h-sh0*.62+bob;if(sg.width)x.drawImage(sg,sx0,sy0,sw0,sh0);const sx=sx0+sw0*.12,sw=sw0*.76,sy=sy0+sh0*.1,sh=sh0*.36;m.h+=sh0*.6;
+  x.save();x.shadowColor=m.spc?m.spc.glow:'#fff';x.shadowBlur=m.spc?22:8;x.drawImage(I,cx-w/2,y-h+Math.sin(P.el*8+m.wob)*3,w,h);x.restore();if(m.spc&&m.hp>1){x.font=`${Math.round(h*.22)}px Jua,sans-serif`;x.textAlign='center';x.fillStyle='#fff';x.strokeStyle='#2c1e38';x.lineWidth=3;x.strokeText('×'+m.hp,cx+w*.42,y-h*.15);x.fillText('×'+m.hp,cx+w*.42,y-h*.15)}
+  const sg=im('p_sign'),bob=Math.sin(P.el*8+m.wob)*3;const sw0=Math.min(Math.max(w*1.0,H*.075*s*3),W*.28*(.6+.4*m.p)),sh0=sg.width?sw0*sg.height/sg.width:sw0*.55;const sx0=cx-sw0/2,sy0=y-h-sh0*.62+bob;if(sg.width)x.drawImage(sg,sx0,sy0,sw0,sh0);const sx=sx0+sw0*.12,sw=sw0*.76,sy=sy0+sh0*.1,sh=sh0*.36;m.h+=sh0*.6;
   let fs=sh*.66;x.font=`${fs}px Jua,sans-serif`;const mw=x.measureText(m.txt).width;if(mw>sw*.86){fs*=sw*.86/mw;x.font=`${fs}px Jua,sans-serif`;}
   x.textBaseline='middle';x.textAlign='center';x.fillStyle='#3b1d05';x.fillText(m.txt,sx+sw/2,sy+sh/2+sh*.04);x.textBaseline='alphabetic';
   if(m.p>=1){m.gone=true;m.ft=0;
    if(m.wrong){P.hearts--;pBad(m.q,m.txt);pStamp(`${m.txt} → ${m.q.a}`,'#ff6b6b');flash(.4);if(P.hearts<=0){P.pause=true;setTimeout(()=>playEnd(false),800);}}
-   else{P.score+=Math.round(20*P.x);pHud();}}}
+   else{P.score+=Math.round(20*P.x);pHud();try{P.parts.push({x:m.x,y:m.y-m.h*.6,vx:0,vy:-40,l:.7,im:'fx_burst',r:m.w*.6});if(!P._passT||P.el-P._passT>2.5){P._passT=P.el;pStamp(pick(['👍 잘 보냈어요!','바른 말은 통과!','👀 잘 지켰어요!']))}}catch(e){}}}}
  P.mons=P.mons.filter(m=>!m.gone);
  {const fe=im('p_fence');if(fe.width){const fh=H*.1,fw=fh*fe.width/fe.height;for(let fx=-fw*.3;fx<W;fx+=fw*.92)x.drawImage(fe,fx,gy-fh*.7,fw,fh);}else{x.fillStyle='rgba(60,30,10,.35)';x.fillRect(0,gy,W,H-gy);}}
  P.parts=P.parts.filter(p=>{p.l-=dt;p.x+=p.vx*dt;p.y+=p.vy*dt;x.globalAlpha=Math.max(0,p.l*2);if(p.im){const I=im(p.im);if(I.width){const w=p.r*(1.6-p.l);x.drawImage(I,p.x-w/2,p.y-w/2,w,w);}}else{x.beginPath();x.fillStyle='rgba(255,240,150,.95)';x.arc(p.x,p.y,p.r*.25,0,7);x.fill();}x.globalAlpha=1;return p.l>0;});}
-function guardTap(m){m.gone=true;
- if(m.wrong){pGood(100+Math.round((1-m.p)*80));pStamp(`${m.txt} → ${m.q.a}`);snd('hit');P.parts.push({x:m.x,y:m.y-m.h/2,vx:0,vy:0,l:.6,im:'fx_burst',r:m.w*1.2});for(let i=0;i<12;i++)P.parts.push({x:m.x,y:m.y-m.h/2,vx:(Math.random()-.5)*320,vy:(Math.random()-.5)*320,l:.6,r:30});}
+function guardTap(m){if(m.wrong&&m.hp>1){m.hp--;snd('hit',{rate:1.3});pStamp(`한 번 더! 💥`);m.p=Math.max(0,m.p-.06);return}m.gone=true;
+ if(m.wrong){pGood((100+Math.round((1-m.p)*80))*(m.spc?m.spc.mul:1));if(m.spc)pStamp(m.spc.done);pStamp(`${m.txt} → ${m.q.a}`);snd('hit');P.parts.push({x:m.x,y:m.y-m.h/2,vx:0,vy:0,l:.6,im:'fx_burst',r:m.w*1.2});for(let i=0;i<12;i++)P.parts.push({x:m.x,y:m.y-m.h/2,vx:(Math.random()-.5)*320,vy:(Math.random()-.5)*320,l:.6,r:30});}
  else{P.hearts--;pBad(m.q,null);pStamp(`‘${m.txt}’은 바른 말!`,'#ff6b6b');if(P.hearts<=0){P.pause=true;setTimeout(()=>playEnd(false),800);}}}
 
 // ===== 3. 바른글 낚시: 문장에 맞는 말 물고기를 낚아요 =====
@@ -3804,7 +3805,7 @@ function fishNext(){P.round++;if(P.pool.length<2)P.pool=shuf(poolAll());const q=
  $('#fQ').innerHTML=`<span class="qtag"><span class="g">${qGrade(q)}</span><span>${P.round}번째 물고기</span></span><div>${esc(q.p).replace('___','<b>❓</b>')}</div>`;
  /* 바른 말 1~2마리, 틀린 말 2~3마리가 깊이를 달리해 헤엄쳐요 */
  const t0=fishTop()+50,bot=P.H*.84,n=P.round<3?3:4,golden=P.round>3&&Math.random()<.18;
- const words=[q.a];for(let k=1;k<n;k++)words.push(k===1||Math.random()<.6?q.b:q.a);
+ const words=[q.a];while(words.length<n)words.push(q.b);/* 바른 말 물고기는 한 마리만, 나머지는 모두 틀린 말 */
  const rows=shuf([...Array(n).keys()]);P.fish.forEach(f=>{f.leave=1});
  words.forEach((w,k)=>{const dir=Math.random()<.5?1:-1,y=t0+(bot-t0)*(rows[k]+.5)/n,sp=(38+Math.random()*30)*P.m*(1+Math.min(.8,P.round*.03));
   P.fish.push({w0:w,ok:w===q.a,x:dir>0?-90-k*50:P.W+90+k*50,y,y0:y,dir,sp,img:pick(['fi_o','fi_b','fi_y','fi_p','fi_k']),gold:golden&&k===0,ph:Math.random()*6,w:0,h:0,out:false})});}
@@ -3834,8 +3835,9 @@ function fishOne(x,f){const k=Math.min(1.15,P.H/600);const I=im(f.gold?'H_fi_g':
  const bw=tw+18*k,bh=fs+12*k,bx=f.x-bw/2,by=f.y+bob-f.h*.5-bh-4*k;
  x.fillStyle=f.gold?'#fff6c2':'rgba(255,253,245,.96)';x.strokeStyle='#3b2a18';x.lineWidth=2.5;rr2(x,bx,by,bw,bh,bh*.45);x.fill();x.stroke();
  x.beginPath();x.moveTo(f.x-6*k,by+bh);x.lineTo(f.x,by+bh+7*k);x.lineTo(f.x+6*k,by+bh);x.fillStyle=f.gold?'#fff6c2':'rgba(255,253,245,.96)';x.fill();
- x.textAlign='center';x.textBaseline='middle';x.fillStyle='#2b1a0a';x.fillText(f.w0,f.x,by+bh/2+1);x.textBaseline='alphabetic';f.ht=f.h*.5+bh+8*k}
-function fishUpd(dt){P.el+=dt;P.left-=dt;const t=$('#hT');if(t)t.style.width=Math.max(0,P.left/60*100)+'%';if(Math.ceil(P.left)!==P._ls){P._ls=Math.ceil(P.left);pHud();if(P._ls<=5&&P._ls>0)snd('tap',{rate:1.5})}
+ x.textAlign='center';x.textBaseline='middle';x.fillStyle='#2b1a0a';x.fillText(f.w0,f.x,by+bh/2+1);x.textBaseline='alphabetic';f.ht=f.h*.5+bh+8*k;
+ {const ph=(P.el*1.3+f.ph)%1.6;if(ph<1.2){x.globalAlpha=.6*(1-ph/1.2);x.strokeStyle='#e8f8ff';x.lineWidth=1.5;x.beginPath();x.arc(f.x-f.dir*f.w*.55,f.y-ph*28*k,(3+ph*3)*k,0,7);x.stroke();x.globalAlpha=1}}}
+function fishUpd(dt){P.el+=dt;P.left-=dt;if(P.left<=10&&!P.fever10&&P.left>0){P.fever10=1;try{pStamp('🔥 피버 타임! 점수 1.5배');snd('reward');$('#pArea').classList.add('fever10');P.fish.forEach(f=>f.sp*=1.25)}catch(e){}}const t=$('#hT');if(t)t.style.width=Math.max(0,P.left/60*100)+'%';if(Math.ceil(P.left)!==P._ls){P._ls=Math.ceil(P.left);pHud();if(P._ls<=5&&P._ls>0)snd('tap',{rate:1.5})}
  for(const f of P.fish){if(f.hook)continue;f.x+=f.dir*f.sp*dt*(f.leave?2.2:1);
   if(!f.leave&&((f.dir>0&&f.x>P.W+f.w*.7)||(f.dir<0&&f.x<-f.w*.7))){f.dir*=-1;f.y=f.y0+(Math.random()-.5)*20}}
  P.fish=P.fish.filter(f=>!(f.leave&&(f.x<-200||f.x>P.W+200))&&!f.out);
@@ -3845,7 +3847,7 @@ function fishUpd(dt){P.el+=dt;P.left-=dt;const t=$('#hT');if(t)t.style.width=Mat
  if(P.left<=0){P.pause=true;if(P.q)P.wrongs.push(P.q);snd('record');setTimeout(()=>playEnd(false),300)}}
 function fishSplashIn(f){snd('tap',{rate:.8})}
 function fishLand(f){f.out=true;f.hook=0;const sy=fishTop()-10;for(let i=0;i<10;i++)P.parts.push({t:'drop',x:f.x,y:sy,vx:(Math.random()-.5)*260,vy:-180-Math.random()*200,r:3+Math.random()*3,l:.8});snd('v_water',{rate:1.2});
- if(f.ok){const add=pGood(f.gold?220:100);P.parts.push({t:'txt',x:f.x,y:sy+40,txt:'+'+add,c:f.gold?'#ffe066':'#fff',s:30,l:.9});
+ if(f.ok){const add=pGood(Math.round((f.gold?220:100)*(P.fever10?1.5:1)));P.parts.push({t:'txt',x:f.x,y:sy+40,txt:'+'+add,c:f.gold?'#ffe066':'#fff',s:30,l:.9});
   if(f.gold){P.left=Math.min(60,P.left+5);pStamp('🌟 황금 물고기! +5초');snd('reward')}else pStamp(pick(['낚았다!','월척!','좋아요!']));
   P.parts.push({t:'img',im:'fx_burst',x:f.x,y:sy,vx:0,vy:-80,g:0,rot:0,vr:2,s:90,l:.6});setTimeout(()=>{if(P&&!P.done)fishNext()},350)}
  else{pBad(P.q,f.w0);P.left=Math.max(0,P.left-3);pStamp(`장화가 걸렸어요! 바른 말: ${P.q.a}`,'#ff6b6b');
@@ -5267,5 +5269,90 @@ function badgeSync(){try{if(!B||!$('#battle').classList.contains('on'))return;co
  if(B.boss||B.rv||!SP[B.sp]){if(o)o.remove();return}if(o&&o.dataset.sp===B.sp)return;if(o)o.remove();
  fi.insertAdjacentHTML('beforebegin',vBadge(B.sp,'bt'));o=w.querySelector('.vbadge');if(o)o.dataset.sp=B.sp}catch(e){}}
 {const _hd=hud;hud=function(){const r=_hd.apply(this,arguments);badgeSync();return r}}
+
+/* ===================== 놀이터 더 재미있게 (2026-12-10) =====================
+ * ① 틀리면 2초 동안 「바른 글자 + 핵심 한 줄」을 보여 주고 잠깐 멈춰요.
+ * ② 틀리몬 막기 팻말이 겹치지 않게, 달리기 좌우 버튼을 크게, 낚시는 바른 말 물고기가 한 마리만.
+ * ③ 화면 위에 「내 최고 기록」과 남은 점수, 3연속 정답 효과.
+ * ④ 한 판이 끝나면 「오늘 헷갈린 낱말」 3개와 한 줄 도움말.
+ * ⑤ 「우리 반 기록」 창: 게임별 오늘/전체 최고, 상위 5명·내 순위·앞 순위까지 남은 점수·반 평균.
+ * 선생님 설정: 틀렸을 때 알려 주기, 반 기록 보이기를 켜고 끌 수 있어요. */
+{const D={pgFb:true,pgBoard:true};for(const k in D){CFG_DEF[k]=D[k];if(CFG[k]===undefined)CFG[k]=D[k]}
+ CFG_INFO.push(['pgFb','놀이터: 틀렸을 때 바른 글자 알려 주기','b','틀리면 2초 동안 바른 글자와 한 줄 도움말을 보여 주고 잠깐 멈춰요.']);
+ CFG_INFO.push(['pgBoard','놀이터: 우리 반 기록 보이기','b','놀이터 첫 화면과 끝 화면에 「반 기록」 버튼이 나와요.'])}
+const PGN={run:'🏃 바른길 달리기',guard:'🛡️ 틀리몬 막기',fish:'🎣 바른글 낚시'};
+function pgTip(q){try{const t=typeof hintOf==='function'?hintOf(q):'';if(t)return t}catch(e){}return String(q.tip||'').split(/(?<=[.!?요])\s/)[0]||'낱말째 기억해요.'}
+function pgFbShow(q,given){const P=window.__pgP&&__pgP();if(!P||P.done)return;const fx=$('#pFx');if(!fx)return;
+ const bad=given&&given!==q.a?given:q.b;let d=document.getElementById('pgFb');if(d)d.remove();
+ d=document.createElement('div');d.id='pgFb';d.className='pgfb';
+ d.innerHTML=`<div class="pgfb-a">⭕ <b>${esc(q.a)}</b></div><div class="pgfb-b">❌ <s>${esc(bad)}</s></div><div class="pgfb-t">💡 ${esc(pgTip(q))}</div>`;fx.appendChild(d);
+ const was=P.pause;P.pause=true;clearTimeout(pgFbShow.t);pgFbShow.t=setTimeout(()=>{try{d.remove();const Q=__pgP();if(Q===P&&!P.done&&!was&&(P.g==='fish'||P.hearts>0)){P.pause=false;P.last=performance.now()}}catch(e){}},1900)}
+function pgSpark(){try{const r=$('#pScore').getBoundingClientRect();spark5({left:r.left+r.width/2-5,top:r.top+r.height/2,width:10,height:10},Array.from({length:8},()=>({t:pick(['✨','⭐']),s:18,d:70,up:-20,rot:200,ms:700})))}catch(e){}}
+function pgRecSave(g,sc){if(!SV||!(sc>0))return;SV.pgRec=SV.pgRec||{};const t=today(),r=SV.pgRec[g]||{b:0,t:0,d:0};r.b=Math.max(r.b||0,sc);r.t=(r.d===t?Math.max(r.t||0,sc):sc);r.d=t;SV.pgRec[g]=r;try{save()}catch(e){}}
+let PGB={g:'run',m:'today',list:null,at:0};
+function pgBoardScr(g){if(g)PGB.g=g;const draw=()=>{const L=PGB.list||[],t=today(),me=(typeof USER!=='undefined'&&USER&&USER.name)||'';
+  const rows=L.map(s=>{const r=(s.pg||{})[PGB.g]||{};return {name:s.nick||String(s.name).replace(/^\d+번\s*/,''),full:s.name,v:PGB.m==='today'?(r.d===t?(r.t||0):0):(r.b||0)}}).filter(r=>r.v>0).sort((a,b)=>b.v-a.v);
+  /* 내 기록은 이 기기 값으로도 채워요 */
+  const myR=((SV.pgRec||{})[PGB.g])||{},myV=PGB.m==='today'?(myR.d===t?myR.t||0:0):(myR.b||0);let mi=rows.findIndex(r=>r.full===me);
+  if(mi<0&&myV>0){rows.push({name:'나',full:me,v:myV});rows.sort((a,b)=>b.v-a.v);mi=rows.findIndex(r=>r.full===me)}else if(mi>=0&&myV>rows[mi].v){rows[mi].v=myV;rows.sort((a,b)=>b.v-a.v);mi=rows.findIndex(r=>r.full===me)}
+  const avg=rows.length?Math.round(rows.reduce((a,b)=>a+b.v,0)/rows.length):0;
+  const top=rows.slice(0,5).map((r,i)=>`<div class="pgbr ${r.full===me?'me':''}"><span>${['🥇','🥈','🥉'][i]||i+1}</span><b>${esc(r.name)}</b><em>${r.v}점</em></div>`).join('')||`<div class="pgbr"><b style="text-align:center;width:100%">${PGB.list?'아직 기록이 없어요. 첫 기록의 주인공이 되어 봐요!':'불러오는 중…'}</b></div>`;
+  const mine=mi>=0?`<div class="pgbme">내 순위 <b>${mi+1}위</b> · ${rows[mi].v}점${mi>0?` · ${mi}위까지 <b>${rows[mi-1].v-rows[mi].v+1}점</b> 남았어요`:' · 🏆 1등이에요!'}</div>`:`<div class="pgbme">아직 ${PGB.m==='today'?'오늘 ':''}기록이 없어요. 도전해 봐요!</div>`;
+  ov(`<div class="card pgbc"><div style="font-size:21px;text-align:center">🏆 우리 반 기록</div>
+  <div class="pgbt">${Object.keys(PGN).map(k=>`<button class="mini ${PGB.g===k?'on':''}" onclick="PGB.g='${k}';pgBoardScr()">${PGN[k]}</button>`).join('')}</div>
+  <div class="pgbt">${[['today','오늘 기록'],['all','전체 최고']].map(([k,n])=>`<button class="mini ${PGB.m===k?'on':''}" onclick="PGB.m='${k}';pgBoardScr()">${n}</button>`).join('')}</div>
+  ${top}${mine}<div class="small" style="text-align:center;margin:4px 0 8px">우리 반 평균 ${avg}점 · 기록한 친구 ${rows.length}명</div>
+  <button class="btn" style="width:100%" onclick="ovOff();try{pgClean&&pgClean()}catch(e){};playHub();setTimeout(()=>playPrep('${PGB.g}'),50)">이 게임 바로 도전하기!</button>
+  <button class="btn w" style="width:100%;margin-top:6px" onclick="ovOff()">닫기</button></div>`)};
+ draw();
+ if(!PGB.list||Date.now()-PGB.at>60000){if(typeof ONLINE!=='undefined'&&ONLINE&&typeof USER!=='undefined'&&USER&&USER.name&&!USER.play){rpc('getBoard',[USER.name]).then(R=>{PGB.list=(R&&R.list)||[];PGB.at=Date.now();if($('#ov .pgbc'))draw()}).catch(()=>{PGB.list=PGB.list||[];if($('#ov .pgbc'))draw()})}else{PGB.list=[];draw()}}}
+{const st=document.createElement('style');st.textContent=`
+.pgfb{position:absolute;left:7%;right:7%;top:30%;z-index:40;background:#fffaf0;border:4px solid #2c1e38;border-radius:20px;padding:12px 18px;text-align:center;box-shadow:0 6px 0 rgba(44,30,56,.35);animation:hbi .25s ease-out}
+.pgfb-a{font-size:30px;color:#1e7a32}.pgfb-a b{font-size:34px}.pgfb-b{font-size:22px;color:#b03a3a;margin:2px 0 6px}.pgfb-t{font-size:15px;color:#4a3420;word-break:keep-all}
+#pBest{display:block;font-size:12px;color:#7a5a2a;margin-top:1px}
+#play .rctl button{width:min(34vw,140px)!important;height:84px!important;border-radius:22px!important;font-size:36px!important}
+#play .pw .pwt{font-size:13px;color:#7a5a2a;margin:2px 0 4px 4px}
+.pgbt{display:flex;gap:4px;justify-content:center;margin:6px 0;flex-wrap:wrap}.pgbt .mini.on{background:#ffd54a}
+.pgbr{display:flex;gap:10px;align-items:center;padding:6px 8px;border-bottom:1px dashed #d8c7a8}.pgbr span{width:26px;text-align:center}.pgbr b{flex:1}.pgbr em{font-style:normal}.pgbr.me{background:#fff3c4;border-radius:10px}
+.pgbme{margin-top:8px;text-align:center;background:#eef7e6;border-radius:12px;padding:6px}`;document.head.appendChild(st)}
+
+/* ===================== 놀이터 2단계 (2026-12-10) ===================== */
+/* 틀리몬 막기: 앞(아래쪽)에 있는 틀리몬과 그림·팻말이 겹치면, 뒤에 오는 틀리몬이 잠깐 기다려요 */
+function pgBlocked(m,L){if(!m.w)return false;const gap=6;for(const o of L){if(o===m||o.gone||!o.w||o.p<=m.p)continue;
+ const ax=Math.min(m.x+m.w/2,o.x+o.w/2)-Math.max(m.x-m.w/2,o.x-o.w/2),ay=Math.min(m.y,o.y)-Math.max(m.y-m.h,o.y-o.h);if(ax>-gap&&ay>-gap)return true}return false}
+/* 특수 틀리몬 표 ── 선생님이 여기만 고치면 돼요.
+ *   p: 나올 확률(0~1), taps: 몇 번 톡 해야 하는지, mul: 점수 배수, glow: 빛 색, done: 막았을 때 말 */
+const PGSP=[{id:'gold',p:.08,taps:2,mul:2,glow:'#ffd54a',done:'🌟 황금 틀리몬을 막았어요! 점수 2배'}];
+function pgSpecial(P){if(CFG.pgSpecial===false)return null;if((P.el||0)<6)return null;for(const s of PGSP)if(Math.random()<s.p)return s;return null}
+/* 반 기록 새로 시작: 선생님 설정의 숫자를 1 올리면 모두의 놀이터 반 기록이 0부터 다시 시작해요 */
+{const D={pgEpoch:0,pgSpecial:true};for(const k in D){CFG_DEF[k]=D[k];if(CFG[k]===undefined)CFG[k]=D[k]}
+ CFG_INFO.push(['pgSpecial','놀이터: 황금 틀리몬','b','틀리몬 막기에서 가끔 두 번 톡 해야 하는 황금 틀리몬이 나와요(점수 2배).']);
+ CFG_INFO.push(['pgEpoch','놀이터: 반 기록 새로 시작 번호','n','이 숫자를 1 올리면 모든 학생의 놀이터 반 기록(오늘·전체 최고)이 0부터 다시 시작해요.',0,999])}
+{const _rs=pgRecSave;pgRecSave=function(g,sc){try{SV.pgRec=SV.pgRec||{};const e=+CFG.pgEpoch||0;for(const k in SV.pgRec){const r=SV.pgRec[k];if(r&&(r.e||0)!==e)SV.pgRec[k]={b:0,t:0,d:0,e}}}catch(x){}_rs(g,sc);try{SV.pgRec[g].e=+CFG.pgEpoch||0;save()}catch(x){}}}
+/* 반 기록 창: 바르미 얼굴, 6위 아래이면 점선 아래 내 순위 줄, 바깥을 눌러도 닫혀요 */
+pgBoardScr=(function(_old){return function(g){if(g)PGB.g=g;const e=+CFG.pgEpoch||0;
+ const draw=()=>{const L=PGB.list||[],t=today(),me=(typeof USER!=='undefined'&&USER&&USER.name)||'';
+  const face=s=>{try{const c=s.card;if(c&&c.sp&&SP[c.sp])return `<img src="${IMG(SP[c.sp].bari+(c.st>1?'_'+c.st:''))||IMG(SP[c.sp].bari)}" class="pgbf">`}catch(x){}return '<span class="pgbf">🎮</span>'};
+  const val=r=>!r||((r.e||0)!==e)?0:(PGB.m==='today'?(r.d===t?(r.t||0):0):(r.b||0));
+  let rows=L.map(s=>({name:s.nick||String(s.name).replace(/^\d+번\s*/,''),full:s.name,v:val((s.pg||{})[PGB.g]),f:face(s)})).filter(r=>r.v>0);
+  const myV=val(((SV.pgRec||{})[PGB.g]));let mi=rows.findIndex(r=>r.full===me);
+  if(mi<0&&myV>0)rows.push({name:'나',full:me,v:myV,f:SV.team&&SV.team[0]?`<img src="${mImg(SV.team[0])}" class="pgbf">`:'<span class="pgbf">🎮</span>'});else if(mi>=0&&myV>rows[mi].v)rows[mi].v=myV;
+  rows.sort((a,b)=>b.v-a.v);mi=rows.findIndex(r=>r.full===me);
+  const avg=rows.length?Math.round(rows.reduce((a,b)=>a+b.v,0)/rows.length):0;
+  const row=(r,i)=>`<div class="pgbr ${r.full===me?'me':''}"><span>${['🥇','🥈','🥉'][i]||i+1}</span>${r.f}<b>${esc(r.name)}</b><em>${r.v}점</em></div>`;
+  let list=rows.slice(0,5).map(row).join('')||`<div class="pgbr"><b style="text-align:center;width:100%">${PGB.list?'아직 기록이 없어요. 첫 주인공이 되어 봐요!':'불러오는 중…'}</b></div>`;
+  if(mi>=5)list+=`<div class="pgbdash"></div>`+row(rows[mi],mi);
+  const gapTxt=mi>0?`앞 순위까지 <b>+${rows[mi-1].v-rows[mi].v+1}점</b>`:mi===0?'🏆 지금 1등이에요!':`아직 ${PGB.m==='today'?'오늘 ':''}기록이 없어요. 도전해 봐요!`;
+  ov(`<div class="card pgbc"><button class="pgbx" onclick="ovOff()">✕</button><div style="font-size:21px;text-align:center">🏆 우리 반 기록</div>
+  <div class="pgbt">${Object.keys(PGN).map(k=>`<button class="mini ${PGB.g===k?'on':''}" onclick="PGB.g='${k}';pgBoardScr()">${PGN[k]}</button>`).join('')}</div>
+  <div class="pgbt">${[['today','오늘 기록'],['all','전체 최고']].map(([k,n])=>`<button class="mini ${PGB.m===k?'on':''}" onclick="PGB.m='${k}';pgBoardScr()">${n}</button>`).join('')}</div>
+  ${list}<div class="pgbme">${gapTxt}</div><div class="small" style="text-align:center;margin:4px 0 8px">우리 반 평균 ${avg}점 · 기록한 친구 ${rows.length}명</div>
+  <button class="btn" style="width:100%" onclick="ovOff();playHub();setTimeout(()=>playPrep('${PGB.g}'),50)">이 게임 바로 도전하기!</button></div>`);
+  try{const o=$('#ov');o.onclick=ev=>{if(ev.target===o&&$('#ov .pgbc'))ovOff()}}catch(x){}};
+ draw();
+ if(!PGB.list||Date.now()-PGB.at>60000){if(typeof ONLINE!=='undefined'&&ONLINE&&typeof USER!=='undefined'&&USER&&USER.name&&!USER.play){rpc('getBoard',[USER.name]).then(R=>{PGB.list=(R&&R.list)||[];PGB.at=Date.now();if($('#ov .pgbc'))draw()}).catch(()=>{PGB.list=PGB.list||[];if($('#ov .pgbc'))draw()})}else{PGB.list=[];draw()}}}})(pgBoardScr);
+{const st=document.createElement('style');st.textContent=`.pgbf{width:30px;height:30px;object-fit:contain;display:inline-block;text-align:center}
+.pgbdash{border-top:2px dashed #b9a07a;margin:6px 0}.pgbc{position:relative}.pgbx{position:absolute;right:8px;top:6px;border:0;background:none;font-size:22px;cursor:pointer}
+#pArea.fever10{box-shadow:inset 0 0 0 6px #ffb84d,inset 0 0 40px rgba(255,140,40,.5);animation:fv10 .8s ease-in-out infinite alternate}@keyframes fv10{to{box-shadow:inset 0 0 0 6px #ff6b3d,inset 0 0 60px rgba(255,100,40,.6)}}`;document.head.appendChild(st)}
 </script>
 </body></html>

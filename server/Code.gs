@@ -204,7 +204,7 @@ function adminPwSet(t, name, pw) {
  * 저장 칸: 번호·이름 | 저장 시각 | 진행 상황(40,000자씩 6칸) | 저장 번호 */
 const ST_SH = '저장(건드리지 마세요)', ST_N = 6, ST_W = 40000;
 const ST_HEAD = ['번호·이름', '저장 시각'].concat(['진행 상황'], Array(ST_N - 1).fill('(이어서)'), ['저장 번호']);
-const PHEAD = ['번호·이름', '마지막 접속', '만난 몬', '데려온 몬', '가진 바르미', '진화한 바르미', '가장 높은 레벨', '소대장 배지', '맞힌 문제', '틀린 문제', '정답률(%)', '동전', '등급', '등급 점수', '출석 일수', '마지막 날짜', '탐험가 이름', '실력 평가(처음/최고)', '레벨 합계', '카드(자동)', '대전 팀(자동)', '원정 훈장'];
+const PHEAD = ['번호·이름', '마지막 접속', '만난 몬', '데려온 몬', '가진 바르미', '진화한 바르미', '가장 높은 레벨', '소대장 배지', '맞힌 문제', '틀린 문제', '정답률(%)', '동전', '등급', '등급 점수', '출석 일수', '마지막 날짜', '탐험가 이름', '실력 평가(처음/최고)', '레벨 합계', '카드(자동)', '대전 팀(자동)', '원정 훈장', '놀이터 기록(자동)'];
 function joinParts_(arr) { let P = arr.map(x => String(x == null ? '' : x)); if (P[0].charAt(0) === "'") P = P.map(x => x.replace(/^'/, '')); return P.join(''); }
 function stateRow_(name) { const sh = ss_().getSheetByName(nm_(ST_SH)); if (!sh) return null; const r = findRow_(sh, name); if (!r) return null; return { sh: sh, row: r, v: sh.getRange(r, 1, 1, ST_HEAD.length).getValues()[0] }; }
 function stateOf_(name) { const x = stateRow_(name); if (!x) return null; const s = joinParts_(x.v.slice(2, 2 + ST_N)); if (!s) return null; try { return JSON.parse(s); } catch (e) { return { broken: 1 }; } }
@@ -262,20 +262,21 @@ function testSum_(s) {
   return Object.keys(T).sort().map(k => k.slice(0, 1) + '~' + k.slice(1, 2) + k.slice(2) + ' ' + (Number(T[k].first) || 0) + '/' + (Number(T[k].best) || 0)).join(', ');
 }
 function card_(s) { try { if (!s || !s.shareCard) return ''; const t = (s && s.team) || [], L = t[0] || {}; return "'" + JSON.stringify({ h: String(s.hero || ''), sp: String(L.sp || ''), st: Number(L.stage) || 1, lv: Number(L.lv) || 1, nm: String(L.nick || '').slice(0, 12), hat: String(s.hat || ''), sh: L.shiny ? 1 : 0 }); } catch (e) { return ''; } }
+function pgCol_(s) { try { const r = (s && s.pgRec) || {}, o = {}; ['run', 'guard', 'fish'].forEach(k => { const x = r[k]; if (x) o[k] = { b: Number(x.b) || 0, t: Number(x.t) || 0, d: Number(x.d) || 0 }; }); return "'" + JSON.stringify(o); } catch (e) { return ''; } }
 function medalN_(s) { try { return Math.max(Number(s && s.medalN) || 0, Object.keys((s && s.medal) || {}).filter(k => k !== '_init').length); } catch (e) { return 0; } }
 function lvSum_(s) { return ((s && s.team) || []).concat((s && s.box) || []).reduce((a, m) => a + (Number(m && m.lv) || 0), 0); }
 function summary_(name, s, p) {
   const sh = tab_('진도표', PHEAD); let row = findRow_(sh, name);
   const st = BG_MERGE.stat(s), tot = st.ok + st.ng, old = row ? sh.getRange(row, 1, 1, PHEAD.length).getValues()[0] : null;
   const days = Math.max(Number(p.days) || 0, old ? Number(old[14]) || 0 : 0);
-  const vals = [safe_(name, 20), new Date(), st.seen, st.caught, st.mons, st.evo, st.lvMax, st.badges, st.ok, st.ng, tot ? Math.round(st.ok / tot * 100) : 0, st.coin, safe_(p.grade || '', 20), Number(p.score) || 0, days, "'" + today_(), safe_(s && s.nick || '', 12), testSum_(s), lvSum_(s), card_(s), pvpCol_(s, st), medalN_(s)];
+  const vals = [safe_(name, 20), new Date(), st.seen, st.caught, st.mons, st.evo, st.lvMax, st.badges, st.ok, st.ng, tot ? Math.round(st.ok / tot * 100) : 0, st.coin, safe_(p.grade || '', 20), Number(p.score) || 0, days, "'" + today_(), safe_(s && s.nick || '', 12), testSum_(s), lvSum_(s), card_(s), pvpCol_(s, st), medalN_(s), pgCol_(s)];
   if (!row) row = sh.getLastRow() + 1;
   sh.getRange(row, 1, 1, PHEAD.length).setValues([vals]);
 }
 function students_() {
   const sh = ss_().getSheetByName(nm_('진도표')); if (!sh || sh.getLastRow() < 2) return [];
   return sh.getRange(2, 1, sh.getLastRow() - 1, PHEAD.length).getValues().filter(r => r[0]).map(r => ({ name: String(r[0]).replace(/^'/, ''), last: fmt_(r[1]), seen: Number(r[2]) || 0, caught: Number(r[3]) || 0, mons: Number(r[4]) || 0, lvSum: Number(r[18]) || 0,
-    evo: Number(r[5]) || 0, lvMax: Number(r[6]) || 0, badges: Number(r[7]) || 0, ok: Number(r[8]) || 0, ng: Number(r[9]) || 0, acc: Number(r[10]) || 0, coin: Number(r[11]) || 0, grade: String(r[12] || ''), score: Number(r[13]) || 0, days: Number(r[14]) || 0, lastDay: ds_(r[15]), nick: String(r[16] || '').replace(/^'/, ''), card: (() => { try { return JSON.parse(String(r[19] || '').replace(/^'/, '')) } catch (e) { return null } })(), pvp: (() => { try { return JSON.parse(String(r[20] || '').replace(/^'/, '')) } catch (e) { return null } })(), md: Number(r[21]) || 0 }));
+    evo: Number(r[5]) || 0, lvMax: Number(r[6]) || 0, badges: Number(r[7]) || 0, ok: Number(r[8]) || 0, ng: Number(r[9]) || 0, acc: Number(r[10]) || 0, coin: Number(r[11]) || 0, grade: String(r[12] || ''), score: Number(r[13]) || 0, days: Number(r[14]) || 0, lastDay: ds_(r[15]), nick: String(r[16] || '').replace(/^'/, ''), card: (() => { try { return JSON.parse(String(r[19] || '').replace(/^'/, '')) } catch (e) { return null } })(), pvp: (() => { try { return JSON.parse(String(r[20] || '').replace(/^'/, '')) } catch (e) { return null } })(), md: Number(r[21]) || 0, pg: (() => { try { return JSON.parse(String(r[22] || '').replace(/^'/, '')) } catch (e) { return null } })() }));
 }
 /* ===== 우리 반 목표: 진도표의 '맞힌 문제'를 모두 더해요 (손님·선생님 빼고) ===== */
 function classOk_() { return students_().filter(s => !isTeacher_(s.name) && !/^(\d+번 )?손님/.test(s.name)).reduce((a, s) => a + (s.ok || 0), 0); }
@@ -306,7 +307,7 @@ function adminNickFix(t, name, nk) {
 function getBoard(name) {
   if (!gcfg_('rank', true) && !isTeacher_(name)) return { off: true, list: [] };
   const nk = gcfg_('nickRank', false);
-  return { list: students_().filter(s => !isTeacher_(s.name)).map(s => ({ name: s.name, nick: nk ? s.nick : '', caught: s.caught, evo: s.evo, score: s.score, grade: s.grade, badges: s.badges, lvMax: s.lvMax, lvSum: s.lvSum, mons: s.mons, seen: s.seen, ok: s.ok, acc: s.acc, tot: s.ok + s.ng, days: s.days, coin: s.coin, card: s.card, md: s.md })) };
+  return { list: students_().filter(s => !isTeacher_(s.name)).map(s => ({ name: s.name, nick: nk ? s.nick : '', caught: s.caught, evo: s.evo, score: s.score, grade: s.grade, badges: s.badges, lvMax: s.lvMax, lvSum: s.lvSum, mons: s.mons, seen: s.seen, ok: s.ok, acc: s.acc, tot: s.ok + s.ng, days: s.days, coin: s.coin, card: s.card, md: s.md, pg: s.pg })) };
 }
 
 /* ===== 🛟 기록 지킴이: 하루 한 칸 백업(21일) · 점검 · 되돌리기 ===== */
