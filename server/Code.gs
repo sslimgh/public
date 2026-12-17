@@ -99,7 +99,7 @@ function cfgSheet_() {
     sh.getRange(1, 1, 1, 3).setValues([['항목', '값', '설명']]).setFontWeight('bold').setBackground('#fff2cc');
     sh.getRange(2, 2, 3, 1).setNumberFormat('@');
     sh.getRange(2, 1, 3, 3).setValues([
-      ['선생님 비밀번호', '1111', '게임에서 「0번 ' + (T0[CLS] || '이름') + '」으로 들어올 때 넣는 비밀번호예요. 게임 안 선생님 화면에서 바꿀 수 있어요.' + (CLS ? '' : ' 이 반(첫 줄 반) 비밀번호로는 모든 반을 볼 수 있으니 꼭 바꿔 주세요.')],
+      ['선생님 비밀번호', String(1000 + Math.floor(Math.random() * 9000)), '게임에서 「0번 ' + (T0[CLS] || '이름') + '」으로 들어올 때 넣는 비밀번호예요. 게임 안 선생님 화면에서 바꿀 수 있어요.' + (CLS ? '' : ' 이 반(첫 줄 반) 비밀번호로는 모든 반을 볼 수 있으니 꼭 바꿔 주세요.')],
       ['담임 선생님 이름', T0[CLS] || '', '이름과 비밀번호가 둘 다 맞아야 선생님 화면이 열려요.'],
       ['게임 설정', '{}', '게임 안 선생님 화면 → 게임 설정에서 바꿔요. 여기는 건드리지 마세요.']]);
     sh.setColumnWidth(1, 160); sh.setColumnWidth(2, 260); sh.setColumnWidth(3, 520);
@@ -321,9 +321,14 @@ function backup_(name, obj, why) {
   const cut = Utilities.formatDate(new Date(Date.now() - BK_DAYS * 864e5), 'Asia/Seoul', 'yyyy-MM-dd'), n = sh.getLastRow();
   if (n > 2) { const v = sh.getRange(2, 1, n - 1, 2).getValues(); for (let i = v.length - 1; i >= 0; i--) if (String(v[i][0]).replace(/^'/, '') === name && ds_(v[i][1]) < cut) sh.deleteRow(i + 2); }
 }
-function backupsOf_(name) {
-  const sh = ss_().getSheetByName(nm_(BK_SH)), L = []; if (!sh || sh.getLastRow() < 2) return L;
-  sh.getRange(2, 1, sh.getLastRow() - 1, BK_HEAD.length).getValues().forEach(r => { if (String(r[0]).replace(/^'/, '') !== name) return; try { const o = JSON.parse(joinParts_(r.slice(7, 7 + ST_N))); if (o && !o.reset) L.push(o); } catch (e) {} });
+/* 백업 시트를 한 번만 읽어 학생별로 나눠요(점검·되돌리기를 빠르게) */
+function bkAll_() {
+  const sh = ss_().getSheetByName(nm_(BK_SH)), M = {}; if (!sh || sh.getLastRow() < 2) return M;
+  sh.getRange(2, 1, sh.getLastRow() - 1, BK_HEAD.length).getValues().forEach(r => { const n = String(r[0]).replace(/^'/, ''); (M[n] = M[n] || []).push(r); });
+  return M;
+}
+function backupsOf_(name, M) {
+  const L = []; ((M || bkAll_())[name] || []).forEach(r => { try { const o = JSON.parse(joinParts_(r.slice(7, 7 + ST_N))); if (o && !o.reset) L.push(o); } catch (e) {} });
   return L;
 }
 const GD_SH = '기록 지킴이';
@@ -333,10 +338,10 @@ function guardLog_(name, what, had, got, how) {
 function bestOf_(cur, snaps) { let best = cur && !cur.broken && !cur.reset ? cur : null; const rs = best ? best.rs || 0 : 0; snaps.forEach(b => { if ((b.rs || 0) < rs) return; best = best ? BG_MERGE.merge(b, best) : b; }); return best; }
 function adminGuard(t) {
   if (!pinOk_(t)) return { ok: false };
-  const sh = ss_().getSheetByName(nm_(ST_SH)), list = [];
+  const sh = ss_().getSheetByName(nm_(ST_SH)), list = [], BM = bkAll_();
   if (sh && sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().forEach(r => {
     const n = String(r[0]).replace(/^'/, ''); if (!n || isTeacher_(n)) return; const cur = stateOf_(n); if (!cur || cur.reset) return;
-    const best = bestOf_(cur, backupsOf_(n)); if (!best) return;
+    const best = bestOf_(cur, backupsOf_(n, BM)); if (!best) return;
     const dr = cur.broken ? [{ what: '저장 기록이 깨짐', had: '-', got: '-' }] : BG_MERGE.drops(best, cur);
     list.push({ name: n, ok: !dr.length, lost: dr.map(d => d.what + ' ' + d.had + '→' + d.got), now: cur.broken ? {} : BG_MERGE.stat(cur), best: BG_MERGE.stat(best) });
   });
@@ -349,8 +354,8 @@ function adminRestore(t, names) {
   if (!pinOk_(t)) return { ok: false };
   const lock = LockService.getScriptLock(); lock.waitLock(20000); const done = [];
   try {
-    const L = names === 'all' ? adminGuard(t).list.filter(x => !x.ok).map(x => x.name) : [].concat(names || []);
-    L.forEach(n => { const x = stateRow_(n); if (!x) return; const cur = stateOf_(n); if (!cur || cur.reset) return; const best = bestOf_(cur, backupsOf_(n)); if (!best) return;
+    const L = names === 'all' ? adminGuard(t).list.filter(x => !x.ok).map(x => x.name) : [].concat(names || []), BM = bkAll_();
+    L.forEach(n => { const x = stateRow_(n); if (!x) return; const cur = stateOf_(n); if (!cur || cur.reset) return; const best = bestOf_(cur, backupsOf_(n, BM)); if (!best) return;
       best.ts = Date.now(); backup_(n, cur.broken ? best : cur, '되돌리기 전'); writeState_(n, best, x.row, (Number(x.v[2 + ST_N]) || 0) + 1); summary_(n, best, {}); guardLog_(n, '되돌리기', '-', '-', '백업과 합쳐 되돌림'); done.push(n); });
   } finally { lock.releaseLock(); }
   return { ok: true, done: done };

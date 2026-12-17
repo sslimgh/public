@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-11';
+var APP_BUILD = '2026-12-17-2';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -781,7 +781,7 @@ function affTxt(k){return k>1?'✨ 같은 속성이라 효과가 굉장해요!':
 function powerOf(m,k){return ({b:2,t:3,u:4}[k]||2)+(m.stage-1)+Math.floor(effLv(m.lv)/6)+(typeof valOf==='function'?valOf(m.sp)[1]:0)}
 
 /* ---------- 실력 (숙련도·난이도) ---------- */
-function mastOf(rule){const a=SV.mast[rule]||[];if(a.length<5)return 0;const r=a.slice(-5).filter(Boolean).length/5;return r>=.8?3:r>=.4?2:1}
+function mastOf(rule){const a=(SV.mast[rule]||[]).slice(-10);if(a.length<5)return 0;const r=a.filter(Boolean).length/a.length;return r>=.8&&a.length>=8?3:r>=.4?2:1}
 const MASTN=['알아보는 중','도전 중','연습 중','숙련'];
 function typeOk(ty){const rs=Object.keys(RULES).filter(r=>SP[Object.keys(SP).find(k=>SP[k].rule===r)].ty===ty);return rs.some(r=>mastOf(r)>=2)}
 function record(rule,ok,first){
@@ -868,7 +868,7 @@ function dexInfo(k){const s=SP[k],d=SV.dex[k]||{},t=DEXT[k];if(!t)return;
  ov(`<div class="card dexc"><div class="dexn">${esc(s.n)} ${tyb(s.ty)}</div>${s.boss?'':vBadge(k)}<div class="dexr">${row}</div>${sec('맡은 공부',t[1])}${s.boss?'':`<div class="dexh">능력치 (Lv.10 · 1단계 기준)</div>${statBox({sp:k,lv:10,stage:1})}`}${d.caught||s.boss?sec('생김새',t[2])+sec('이야기',t[3])+sec('진화',t[4]):'<div class="small" style="margin-top:8px">데려오면 이야기가 열려요.</div>'}<button class="btn" onclick="ovOff()">닫기</button></div>`)}
 function skillScr(){
  pageWrap('📊 내 실력',`<div class="small">규칙마다 최근 5문제를 처음에 맞힌 비율로 정해요. 80% 이상이면 숙련, 40% 이상이면 연습 중이에요. 5문제 전에는 알아보는 중이에요.</div>
- <table class="tb" style="margin-top:8px"><tr><th>규칙</th><th>실력</th><th>문제 단계</th></tr>${Object.keys(RULES).map(r=>{const m=mastOf(r);const a=(SV.mast[r]||[]).slice(-5);return `<tr><td>${RULES[r]}<div class="small">${a.map(x=>x?'⭕':'❌').join('')}</div></td><td><span class="st st${m}">${MASTN[m]}</span></td><td>${TIERN[(SV.diff[r]||{lv:0}).lv]}</td></tr>`}).join('')}</table>
+ <table class="tb" style="margin-top:8px"><tr><th>규칙</th><th>실력</th><th>문제 단계</th></tr>${Object.keys(RULES).map(r=>{const m=mastOf(r);const a=(SV.mast[r]||[]).slice(-10);return `<tr><td>${RULES[r]}<div class="small">${a.map(x=>x?'⭕':'❌').join('')}</div></td><td><span class="st st${m}">${MASTN[m]}</span></td><td>${TIERN[(SV.diff[r]||{lv:0}).lv]}</td></tr>`}).join('')}</table>
  <div class="card small">맞힌 문제 ${SV.log.ok} · 틀린 문제 ${SV.log.ng} · 극복 ${SV.log.over} · 완전 극복 ${SV.log.full}</div>`);
 }
 function noteScr(){
@@ -879,8 +879,8 @@ function noteScr(){
 function setScr(){
  pageWrap('⚙️ 설정',`${typeof nickCard==='function'?nickCard():''}${muteCard()}<div class="card"><button class="btn sm" onclick="teacherGate()">👩‍🏫 선생님 설정</button><div class="small">시간 제한, 교환, 순위표, 동전과 값, 라이벌, 임무, 출석, 희귀 바르미를 모두 여기서 정해요.</div></div>
  
- <div class="card"><button class="btn w sm" onclick="SV.dayOff++;save();toast('하루가 지났어요. 공책의 틀린 문제가 숲에 나와요')">📅 하루 지나기 (시험용)</button><div class="small">공책의 극복 기능을 시험할 때 써요.</div></div>
- <div class="card"><button class="btn w sm" onclick="SV.items.orb+=5;SV.items.candy+=3;save();toast('구슬 5개, 사탕 3개를 받았어요')">🎁 구슬·사탕 받기 (시험용)</button></div>`);
+${/[?&]test/.test(location.search)?` <div class="card"><button class="btn w sm" onclick="SV.dayOff++;save();toast('하루가 지났어요. 공책의 틀린 문제가 숲에 나와요')">📅 하루 지나기 (시험용)</button><div class="small">공책의 극복 기능을 시험할 때 써요.</div></div>
+ <div class="card"><button class="btn w sm" onclick="SV.items.orb+=5;SV.items.candy+=3;save();toast('구슬 5개, 사탕 3개를 받았어요')">🎁 구슬·사탕 받기 (시험용)</button>`:''}</div>`);
 }
 
 /* ===================== 지도 ===================== */
@@ -1139,8 +1139,8 @@ async function answer(ok){
   P_(`<div class="msg">${timeout?'<div>⏰ 시간이 다 됐어요!</div>':'<div>❌ 아쉬워요!</div>'}${fix}</div>`);await sleep(900);
   await foeAttack();
   if(!alive())return;
-  msg(`<div>바른 말: ${fix}</div><button class="why" onclick="event.stopPropagation();whyQ('${q.id}')">왜?</button>`,menu,0);
-  setTimeout(()=>{if(msgCb===menu&&!$('.tipbox'))msgNext()},2600);
+  msg(`<div>바른 말: ${fix}</div><button class="why" onclick="event.stopPropagation();whyQ('${q.id}')">왜?</button>${+CFG.wrongWait>0?'':'<div class="small" style="opacity:.7;margin-top:4px">👆 화면을 누르면 다음으로 가요</div>'}`,menu,0);
+  {const w=+CFG.wrongWait||0;if(w>0)setTimeout(()=>{if(msgCb===menu&&!$('.tipbox'))msgNext()},w*1000)}
  }
 }
 function whyQ(id){const q=QB.find(x=>x.id===id);clearTimeout(msgT);P_(`<div class="msg"><div class="tipbox">${esc(q.tip)}</div><div class="small">📚 ${qGr(q)} · ${esc(srcNice(q.src))}</div></div><button class="btn sm" onclick="menu()">알겠어요</button>`)}
@@ -2648,7 +2648,7 @@ titleScr=function(){
  <div class="lgheroes">${HEROES.map(([k,n])=>`<button class="lgp ${k===pickHero?'on':''}" onclick="pickHero='${k}';LG.heroSet=true;lgRedraw()"><img src="${IMG('h_'+k+'_f')}"></button>`).join('')}</div>
  <div class="lgstart">${['f1','f3','f5'].map(k=>`<button class="lgp s ${k===pickStart?'on':''}" onclick="pickStart='${k}';lgRedraw()"><img src="${HI(SP[k].bari)}"><span>${SP[k].n}</span></button>`).join('')}</div>
  <button class="btn lggo" onclick="lgGo()" onpointerup="if(event.pointerType!=='mouse'){event.preventDefault();lgGo()}">⚔️ 모험 시작!</button>
- <div class="lgfoot"><button class="btn w sm" onclick="guestGo()">👀 손님으로 둘러보기</button><button class="mini" onclick="FROM='title';srcScr()">📚 출처</button><span class="lgv">v${APPV}</span></div>
+ <div class="lgfoot"><button class="btn w sm" onclick="guestGo()">👀 손님으로 둘러보기</button><button class="mini" onclick="FROM='title';srcScr()">📚 출처</button><span class="lgv">v${APP_BUILD}</span></div>
  </div>`;
  show('title');
  if(!L.length||!ls.get('bg_cls_t')||Date.now()-ls.get('bg_cls_t')>6e5)rpc('getClasses',[],'').then(R=>{LG.err='';const ch=JSON.stringify(R)!==JSON.stringify(L);ls.set('bg_cls',R);ls.set('bg_cls_t',Date.now());if(R.length===1)LG.cls=R[0];if(ch&&$('#title').classList.contains('on')&&$('#inN'))lgRedraw()})
@@ -2754,7 +2754,7 @@ const _setScr=setScr;
 setScr=function(){if(!ONLINE||!USER){_setScr();return}
  pageWrap('⚙️ 설정',`${USER.guest?'<div class="card small">손님은 기록이 저장되지 않아요.</div>':`<div class="card"><div style="font-size:17px">🔒 내 비밀번호</div><div class="small">숫자 4자리를 만들면 다른 친구가 내 이름으로 들어올 수 없어요.</div><button class="btn w sm" onclick="myPw()">비밀번호 만들기 · 바꾸기</button></div>
  <div class="card small">${esc(USER.cls)} ${esc(USER.name)} <span class="netb"></span><br>기록은 서버에 저장돼서 휴대폰과 갤럭시북 어디서든 이어서 할 수 있어요.</div>`}
- ${nickCard()}${muteCard()} <div class="card small">시간 제한, 교환, 순위표 같은 게임 설정은 선생님이 정해요.</div><div class="small" style="opacity:.6">v${APPV}</div>`);netBadge()};
+ ${nickCard()}${muteCard()} <div class="card small">시간 제한, 교환, 순위표 같은 게임 설정은 선생님이 정해요.</div><div class="small" style="opacity:.6">v${APP_BUILD}</div>`);netBadge()};
 /* 📚 문제 출처: 숲 문제가 어디에서 왔는지 */
 function srcScr(){const by={};QB.forEach(q=>{const r=by[q.rule]||(by[q.rule]={n:0,src:{}});r.n++;String(q.src).split(' · ').forEach(s=>{s=s.replace(/^(\d학년 \d학기 국어 받아쓰기 급수표\([^)]*\)).*$/,'$1');if(s)r.src[s]=(r.src[s]||0)+1})});
  pageWrap('📚 문제 출처',`<div class="small">받침 숲 문제 ${QB.length}개가 어디에서 왔는지 규칙마다 정리했어요.</div><div class="card small"><b>책 이름</b><br>• K1·K2: 한국교육과정평가원(2024), 「초등학교 1~2학년군 국어 학습지원교육 자료집」 1권·2권<br>• R: 국립국어원(2018), 「한국 어문 규정집」 4판 (한글 맞춤법 · 표준 발음법)<br>• 받아쓰기 급수표: 「국어 1-1~4-2 받아쓰기 학기별 급수표」(기초·심화) 한글 파일. 문제마다 학년·학기·단원·번호를 적었어요.</div>${Object.keys(by).map(k=>`<div class="card"><div style="font-size:16px">${esc(RULES[k]||k)} <span class="small">${by[k].n}문제</span></div>${Object.keys(by[k].src).map(s=>`<div class="small">• ${esc(s)}${/급수표/.test(s)?' '+by[k].src[s]+'문제':''}</div>`).join('')}</div>`).join('')}`)}
@@ -2851,7 +2851,7 @@ function tScr(){tWrap('<div class="small">불러오는 중…</div>');const tk=U
  if(T_TAB==='pw')Promise.all([rpc('adminPwList',[tk]),USER.main?rpc('adminTeachers',[tk]):Promise.resolve(null)]).then(([a,b])=>tPw(a,b)).catch(fail);
  if(T_TAB==='etc')tEtc();
 }
-function vWarn(v){return v&&v!==APPV?`<div class="card" style="color:#d33">⚠️ 서버(Code.gs) 버전 ${esc(v)}와 게임 버전 ${APPV}이 달라요. 새 Code.gs를 붙여 넣고 「배포 관리 → 새 버전」으로 다시 배포해 주세요.</div>`:''}
+function vWarn(v){return v&&v!==APPV?`<div class="card" style="color:#d33">⚠️ 서버 버전(${esc(v)})과 게임 버전(${APPV})이 달라요. 서버는 GitHub에서 5분 안에 새로 받아요. 5분 뒤에도 이 글이 보이면 Apps Script에서 「지금_새코드_받기」를 실행해 주세요.</div>`:''}
 function tStudents(){const S=TD.students.slice().sort((a,b)=>(parseInt(a.name)||0)-(parseInt(b.name)||0));const today=TD.today;
  const notIn=(TD.roster||[]).filter(n=>!S.some(s=>s.name===n));
  tWrap(`${vWarn(TD.appv)}<div class="small">이름을 누르면 자세히 볼 수 있어요. 오늘 들어온 학생 ${S.filter(s=>s.lastDay===today).length}명 / ${S.length}명</div>
@@ -5360,5 +5360,233 @@ pgBoardScr=(function(_old){return function(g){if(g)PGB.g=g;const e=+CFG.pgEpoch|
 {const st=document.createElement('style');st.textContent=`#play .rctl{display:none!important}
 #play .stamp{top:auto!important;bottom:2%!important;transform:translateX(-50%) rotate(-3deg)!important;font-size:clamp(22px,7vw,30px)!important}
 .pgfb{top:25%!important;padding:8px 14px!important}.pgfb-a{font-size:26px!important}.pgfb-a b{font-size:28px!important}`;document.head.appendChild(st)}
+</script>
+
+<script>
+/* ===================== 틀린 낱말 곧 다시 묻기 · 틀렸을 때 설명 기다리기 (2026-12-17) ===================== */
+{const D={reAsk:true,wrongWait:0};for(const k in D){CFG_DEF[k]=D[k];if(CFG[k]===undefined)CFG[k]=D[k]}
+ CFG_INFO.push(['reAsk','틀린 낱말 곧 다시 묻기','b','전투에서 틀리면 한두 문제 뒤에 같은 낱말을 한 번 더 내요. 맞히면 「다시 맞혔어요!」가 떠요.']);
+ CFG_INFO.push(['wrongWait','틀렸을 때 다음으로 넘어가는 시간(초)','n','0이면 아이가 화면을 누를 때까지 기다려요. 그동안 「왜?」를 눌러 설명을 볼 수 있어요.',0,30]);
+ let RA=[],LASTQ=null,REASK=null;
+ const _pq=pickQ;pickQ=function(rule,kind,avoid){
+  REASK=null;
+  if(CFG.reAsk!==false&&typeof B!=='undefined'&&B&&!B.pvp){
+   RA=RA.filter(x=>x.n<8);
+   const i=RA.findIndex(x=>x.n>=1&&x.rule===rule&&x.kind===kind&&x.id!==avoid);
+   if(i>=0){const q=QB.find(z=>z.id===RA[i].id);RA.splice(i,1);if(q&&!qHid(q)){REASK=q.id;LASTQ={id:q.id,rule,kind};return q}}}
+  const q=_pq(rule,kind,avoid);LASTQ=q?{id:q.id,rule,kind}:null;return q};
+ const _an=answer;answer=function(ok){
+  try{if(CFG.reAsk!==false&&B&&!B.pvp&&B.q&&B.q.q){const id=B.q.q.id;
+   RA.forEach(x=>{if(x.id!==id)x.n++});
+   if(ok!==true&&ok!==1){if(REASK!==id&&LASTQ&&LASTQ.id===id&&!RA.some(x=>x.id===id))RA.push({id,rule:LASTQ.rule,kind:LASTQ.kind,n:0})}
+   else if(REASK===id)setTimeout(()=>{try{toast('🔁 다시 맞혔어요! 이제 확실히 알았네요')}catch(e){}},300);
+   REASK=null}}catch(e){}
+  return _an.apply(this,arguments)}}
+</script>
+<script>
+/* ===================== 🏡 바르미 어린이집 (2026-12-17) =====================
+ * 마을 아래쪽 어린이집에 들어가면 놀이방을 걸어 다니며 선생님에게 바르미를 맡기고 찾아요.
+ * 맡긴 바르미는 아이가 전투에서 문제를 맞힐 때마다 경험치를 조금씩 받아요(하루 한도, 팀 최고 레벨까지).
+ * 맡긴 바르미는 상자 안에 그대로 있되 m.dc 표시를 달아 상자 맨 뒤에 두고, 팀·가방·교환 목록에서는 숨겨요. */
+{const D={dcOn:true,dcMax:2,dcXp:3,dcDay:60,dcCap:true};for(const k in D){CFG_DEF[k]=D[k];if(CFG[k]===undefined)CFG[k]=D[k]}
+ CFG_INFO.push(['dcOn','바르미 어린이집','b','마을 아래쪽 어린이집에 바르미를 맡기면, 아이가 문제를 맞힐 때마다 맡긴 바르미도 함께 자라요.']);
+ CFG_INFO.push(['dcMax','어린이집에 맡길 수 있는 수','n','한 번에 맡길 수 있는 바르미 수예요.',1,6]);
+ CFG_INFO.push(['dcXp','어린이집 경험치(문제 하나에)','n','전투에서 문제를 맞힐 때마다 맡긴 바르미가 받는 경험치예요. 데리고 다니는 대표 바르미는 6을 받아요.',0,20]);
+ CFG_INFO.push(['dcDay','어린이집 하루 경험치 한도','n','맡긴 바르미 한 마리가 하루에 받을 수 있는 경험치 한도예요.',0,500]);
+ CFG_INFO.push(['dcCap','가장 높은 레벨까지만 자라기','b','켜 두면 맡긴 바르미는 아이가 가진 다른 바르미 중 가장 높은 레벨(적어도 5)까지만 자라요.'])}
+const DCI=(n,ext)=>GR_DIR+'어린이집_'+n+'.'+(ext||'png');
+window.ASSETS=window.ASSETS||{};ASSETS.H_dc_house=DCI('외관');ASSETS.bld_daycare=DCI('외관');
+function dcList(){return SV?[...(SV.team||[]),...(SV.box||[])].filter(m=>m&&m.dc):[]}
+function dcSort(){if(!SV||!SV.box)return;const t=(SV.team||[]).filter(m=>m&&m.dc);if(t.length&&SV.team.length>t.length){SV.team=SV.team.filter(m=>!m.dc);SV.box=SV.box.concat(t)}
+ const a=SV.box.filter(m=>!m.dc),b=SV.box.filter(m=>m.dc);if(b.length&&SV.box.findIndex(m=>m.dc)<a.length)SV.box=a.concat(b)}
+{const _s=save;save=function(){try{dcSort()}catch(e){}return _s.apply(this,arguments)}}
+{const _f=fixState;fixState=function(){const r=_f.apply(this,arguments);try{dcSort()}catch(e){}return r}}
+/* 팀 화면·가방·교환에서는 맡긴 바르미를 숨겨요 (상자 맨 뒤에 있어서 번호가 어긋나지 않아요) */
+{const _am=allMons;allMons=function(){return _am.apply(this,arguments).filter(o=>!(o.m&&o.m.dc))}}
+{const _ts=teamScr;teamScr=function(){if(!SV)return _ts.apply(this,arguments);dcSort();const full=SV.box,L=dcList();SV.box=full.filter(m=>!m.dc);
+ try{_ts.apply(this,arguments)}finally{SV.box=full}
+ if(L.length){const P=$('#page');if(P)P.insertAdjacentHTML('beforeend',`<div class="card small" style="margin-top:10px">🏡 어린이집에 맡긴 바르미: ${L.map(m=>esc(monName(m))+' Lv.'+m.lv).join(', ')}<br>마을 아래쪽 어린이집에서 찾아올 수 있어요.</div>`)}}}
+/* 문제를 맞혀 경험치를 받을 때, 맡긴 바르미도 조금씩 받아요 */
+function dcCapLv(){if(CFG.dcCap===false)return 9999;return Math.max(5,...[...(SV.team||[]),...(SV.box||[])].filter(m=>m&&!m.dc).map(m=>m.lv||1))}
+function dcGain(){if(!CFG.dcOn||!SV)return;const d=dayNum(),per=Math.max(0,+CFG.dcXp||0),mx=Math.max(0,+CFG.dcDay||0);if(!per)return;
+ dcList().forEach(m=>{const c=m.dc;if(c.td!==d){c.td=d;c.t=0}const g=Math.min(per,mx-c.t);if(g>0){c.t+=g;c.x=(c.x||0)+g}})}
+{const _tx=teamXP;teamXP=function(m,n){const r=_tx.apply(this,arguments);try{dcGain()}catch(e){}return r}}
+/* 맡긴 경험치를 실제로 넣어 볼 때(찾아올 때) 레벨이 얼마나 오르는지 */
+function dcProject(m){const cap=dcCapLv();let lv=m.lv,xp=m.xp,x=(m.dc&&m.dc.x)||0;while(x>0&&LVXP[lv+1]&&lv<cap){const need=LVXP[lv+1]-xp,g=Math.min(need,x);xp+=g;x-=g;if(xp>=LVXP[lv+1])lv++}
+ if(lv>=cap&&x>0){const room=Math.max(0,(LVXP[lv+1]||xp)-1-xp);const g=Math.min(room,x);xp+=g;x-=g}return {lv,xp,left:x}}
+function dcApply(m){const cap=dcCapLv(),ev=[];let x=(m.dc&&m.dc.x)||0;
+ while(x>0&&LVXP[m.lv+1]){if(m.lv>=cap){const room=Math.max(0,LVXP[m.lv+1]-1-m.xp);m.xp+=Math.min(room,x);break}
+  const need=LVXP[m.lv+1]-m.xp,g=Math.min(need,x);x-=g;const e=giveXP(m,g);if(e)ev.push(e)}
+ m.hp=maxHp(m);m.pp={...PP};return ev}
+/* ---------- 마을 지도: 아래쪽에 어린이집을 지어요 ---------- */
+{const V=AREAS.village,mp=V.map.slice(0,19);
+ mp.push('T.XXXX......:...........T','T.XXXX......:...........T','T.XXXX......:...........T','T..D........:...........T','T..'+':'.repeat(10)+'.'.repeat(11)+'T','TF..........:..........FT','TTTTTTTTTTTT:TTTTTTTTTTTT');
+ if(mp.every(r=>r.length===V.map[0].length)){const oldH=V.map.length;V.map=mp;(V.exits||[]).forEach(e=>{if(e.y===oldH-1)e.y=mp.length-1});
+  V.bld=(V.bld||[]).concat([{k:'bld_daycare',x:2,y:19,w:4,h:3,door:[3,22],act:'daycare',n:'🏡 바르미 어린이집'}]);
+  V.deco=(V.deco||[]).concat([[7,22,'H:sunflower:.95',1],[1,22,'H:pot:.75',1]])}}
+{const _hp=hpick;hpick=function(n){if(n==='bld_daycare')return ['dc_house',3.9];return _hp.apply(this,arguments)}}
+{const _bg=bldGo;bldGo=function(i){const b=A_().bld&&A_().bld[i];if(b&&b.act==='daycare'){if(!CFG.dcOn){toast('어린이집은 오늘 쉬는 날이에요');busy=false;return}dcEnter(b);return}return _bg.apply(this,arguments)}}
+{const _bp=bgmPick;bgmPick=function(){if(scrNow()==='dcS')return 'shelter';return _bp.apply(this,arguments)}}
+{const _ap=ambPick;ambPick=function(){if(scrNow()==='dcS')return 'a_shelter';return _ap.apply(this,arguments)}}
+/* ---------- 화면 ---------- */
+document.head.insertAdjacentHTML('beforeend',`<style>
+#dcS{background:#f3e7cf;overflow:hidden;isolation:isolate;z-index:0}
+#dcStage{position:absolute;overflow:hidden;background:#f3e7cf center/100% 100% no-repeat;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#dcStage .o{position:absolute;transform:translate(-50%,-100%);pointer-events:none}
+#dcStage .o img{display:block;width:100%;height:auto}
+#dcStage .hot{position:absolute;cursor:pointer}
+#dcStage .who{position:absolute;transform:translate(-50%,-100%);pointer-events:none;transition-property:left,top;transition-timing-function:linear}
+#dcStage .who img{display:block;height:100%;width:auto;margin:0 auto}
+#dcStage .who.walk img{animation:dcBob .26s ease-in-out infinite alternate}
+#dcStage .mon img{filter:drop-shadow(0 3px 2px rgba(80,50,20,.25))}
+#dcStage .mon.hop img{animation:dcHop .5s ease-out}
+#dcStage .mon.zz img{transform:rotate(-80deg) translateX(-20%);filter:saturate(.9)}
+@keyframes dcBob{from{transform:translateY(0)}to{transform:translateY(-6%)}}
+@keyframes dcHop{0%{transform:translateY(0)}40%{transform:translateY(-28%)}100%{transform:translateY(0)}}
+@keyframes dcIdle{from{transform:translate(-50%,-100%) translateY(0)}to{transform:translate(-50%,-100%) translateY(-1.5%)}}
+#dcStage .teacher{animation:dcIdle 1.6s ease-in-out infinite alternate}
+.dcBub{position:absolute;transform:translate(-50%,-100%);background:#fffdf6;border:2px solid #c9a26b;border-radius:14px;padding:5px 9px;font-size:13px;color:#5b4326;white-space:nowrap;pointer-events:none;box-shadow:0 2px 0 rgba(120,80,30,.2);animation:pop .3s;z-index:90}
+.dcBub:after{content:'';position:absolute;left:50%;bottom:-8px;margin-left:-6px;border:6px solid transparent;border-top-color:#c9a26b}
+.dcTalk{position:absolute;left:3%;right:3%;bottom:2.5%;background:rgba(255,252,243,.97);border:3px solid #c9a26b;border-radius:20px;padding:10px 12px 12px;display:flex;gap:10px;align-items:flex-start;z-index:200;box-shadow:0 6px 18px rgba(80,50,20,.25);animation:pop .25s}
+.dcTalk .face{width:74px;flex:none;align-self:flex-end}
+.dcTalk .face img{width:100%;display:block}
+.dcTalk .tx{flex:1;font-size:16px;line-height:1.45;color:#4b3720}
+.dcTalk .nm{font-size:13px;color:#a07436;margin-bottom:2px}
+.dcTalk .bt{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.dcTalk .bt button{flex:1 1 45%;padding:10px 6px;border-radius:14px;font-size:15px;background:linear-gradient(#ffd27a,#f2a93b);color:#5a3a10;box-shadow:0 3px 0 #c9852a}
+.dcTalk .bt button.w{background:#fff;color:#6b5434;box-shadow:0 3px 0 #d8c7a6}
+.dcTalk .next{font-size:12px;color:#a8916d;text-align:right;margin-top:4px}
+.dcPick{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;max-height:34vh;overflow:auto}
+.dcPick button{background:#fff;border:2px solid #ead9b8;border-radius:14px;padding:6px;font-size:13px;color:#4b3720;display:flex;align-items:center;gap:6px;text-align:left}
+.dcPick button img{width:42px;height:42px;object-fit:contain}
+.dcPick button.on{border-color:#f2a93b;background:#fff6e0}
+#dcTop{position:absolute;left:8px;right:8px;top:8px;display:flex;gap:6px;align-items:center;z-index:300}
+#dcTop .nm{flex:1;color:#6b4a22;font-size:15px;text-shadow:0 1px 0 #fff;font-weight:bold}
+#dcFade{position:fixed;inset:0;background:#1d140b;opacity:0;pointer-events:none;transition:opacity .35s;z-index:999}
+#dcFade.on{opacity:1;pointer-events:auto}
+.dcScene{position:absolute;inset:0;background:center/100% 100% no-repeat;z-index:150}
+.dcConf{position:absolute;top:-6%;width:2.2%;height:1.4%;border-radius:2px;animation:dcFall linear infinite;opacity:.9}
+@keyframes dcFall{to{transform:translateY(120vh) rotate(540deg)}}
+.dcBoard{position:absolute;left:4%;right:4%;top:12%;background:rgba(255,252,243,.97);border:3px solid #c9a26b;border-radius:20px;padding:12px;z-index:210;animation:pop .25s}
+.dcBoard .row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed #e4d3b2}
+.dcBoard .row img{width:52px;height:52px;object-fit:contain}
+.dcBoard .bar{height:9px;background:#efe3cb;border-radius:6px;overflow:hidden;margin-top:3px}
+.dcBoard .bar i{display:block;height:100%;background:linear-gradient(90deg,#9bd36a,#5fb13a)}
+.dcGlow{position:absolute;border-radius:50%;background:radial-gradient(rgba(255,235,150,.9),rgba(255,235,150,0) 70%);transform:translate(-50%,-50%);pointer-events:none;animation:dcPulse 1.4s ease-in-out infinite alternate;z-index:5}
+@keyframes dcPulse{from{opacity:.35;transform:translate(-50%,-50%) scale(.85)}to{opacity:.85;transform:translate(-50%,-50%) scale(1.1)}}
+</style>`);
+{const sec=document.createElement('section');sec.id='dcS';sec.className='scr';sec.innerHTML='<div id="dcStage"></div><div id="dcTop"><button class="mini" onclick="dcLeave()">🚪 나가기</button><div class="nm">🏡 바르미 어린이집</div></div>';
+ ($('#mapS')||document.body).parentNode.appendChild(sec);const f=document.createElement('div');f.id='dcFade';document.body.appendChild(f)}
+const DC={b:null,hero:{x:50,y:90},timers:[],moving:null,mons:[],talking:false};
+/* 놀이방 물건: 그림, 바닥 기준 자리(%), 너비(%), 누르면 하는 일, 그 앞에 설 자리 */
+const DCO=[
+ {k:'teacher',img:'선생님',x:27,y:36,h:23,hot:'desk',cls:'teacher'},
+ {k:'desk',img:'접수대',x:27,y:46,w:37,hot:'desk',stand:[30,55]},
+ {k:'shelf',img:'책장',x:62,y:34,w:27,hot:'shelf',stand:[62,43]},
+ {k:'ruler',img:'키재기',x:88,y:33,h:23,hot:'ruler',stand:[84,43]},
+ {k:'slide',img:'미끄럼틀',x:74,y:76,w:44,hot:'slide',stand:[62,82]},
+ {k:'futon',img:'이불',x:25,y:78,w:40,hot:'futon',stand:[40,84]}];
+function dcFit(){const S=$('#dcS'),st=$('#dcStage');if(!S||!st)return;const W=S.clientWidth,H=S.clientHeight;let h=H,w=h*9/16;if(w>W){w=W;h=w*16/9}
+ Object.assign(st.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)+'px'});DC.W=w;DC.H=h}
+addEventListener('resize',()=>{if(scrNow()==='dcS')dcFit()});
+function dcFade(on){$('#dcFade').classList.toggle('on',on)}
+function dcClear(){DC.timers.forEach(t=>{clearTimeout(t);clearInterval(t)});DC.timers=[];DC.talking=false}
+function dcEnter(b){DC.b=b;busy=true;try{$('#toast').style.display='none'}catch(e){}try{path=[];mv=null}catch(e){}sfx('door');dcFade(true);
+ setTimeout(()=>{show('dcS');dcFit();dcEntrance();setTimeout(()=>dcFade(false),60)},380)}
+function dcLeave(){if(DC.leaving)return;DC.leaving=1;dcClear();sfx('door');dcFade(true);
+ setTimeout(()=>{DC.leaving=0;$('#dcStage').innerHTML='';const b=DC.b;try{if(b){M.px=b.door[0];M.py=b.door[1];M.trail=[[M.px,M.py]];path=[];mv=null}}catch(e){}
+  save();show('mapS');try{resize()}catch(e){}try{mapInfo()}catch(e){}busy=false;if(typeof anim!=='undefined'&&!anim)loop();setTimeout(()=>dcFade(false),60);setTimeout(()=>toast('또 놀러 와!',1600),400)},380)}
+/* 현관: 문이 열리고 선생님이 맞아 줘요 */
+function dcEntrance(){dcClear();const st=$('#dcStage');st.style.backgroundImage=`url("${DCI('현관','webp')}")`;st.innerHTML='';
+ const first=!SV.dcSeen,L=dcList();
+ st.insertAdjacentHTML('beforeend',`<div class="o teacher" style="left:72%;top:86%;width:34%"><img src="${DCI('선생님')}"></div>`);
+ const lines=first?['어서 와요! 여기는 <b>바르미 어린이집</b>이에요.','바르미를 맡겨 두면, 네가 문제를 맞힐 때마다 맡긴 바르미도 <b>쑥쑥</b> 자라요.','놀이방으로 들어가 볼까요? 제 책상으로 오면 맡기고 찾을 수 있어요.']
+  :L.length?[`어서 와요! ${L.map(m=>esc(josa(monName(m),'이','가'))).slice(0,2).join(', ')} 기다리고 있었어요.`]:['또 왔네요! 들어오세요.'];
+ let i=0;const say=()=>{dcTalk('웃음',lines[i],null,()=>{i++;if(i<lines.length)say();else{SV.dcSeen=1;save();dcGo()}})};say()}
+function dcGo(){dcFade(true);setTimeout(()=>{dcRoom();setTimeout(()=>dcFade(false),60)},300)}
+/* 놀이방 */
+function dcRoom(){dcClear();const st=$('#dcStage');st.style.backgroundImage=`url("${DCI('놀이방','webp')}")`;
+ let h='';DCO.forEach(o=>{const sz=o.w?`width:${o.w}%`:`height:${o.h}%`;h+=`<div class="o ${o.cls||''}" data-k="${o.k}" style="left:${o.x}%;top:${o.y}%;${sz};z-index:${Math.round(o.y)}">${o.h?`<img src="${DCI(o.img)}" style="height:100%;width:auto">`:`<img src="${DCI(o.img)}">`}</div>`});
+ h+=`<div class="dcGlow" id="dcMatGlow" style="left:50%;top:93%;width:22%;height:6%"></div>`;
+ h+=`<div class="who" id="dcHero" style="left:50%;top:92%;height:14%;z-index:92"><img src="${IMG('h_'+(SV.hero||'boy1')+'_f')||''}"></div>`;
+ st.innerHTML=h;DC.hero={x:50,y:92};
+ /* 맡긴 바르미가 놀이방에서 놀아요 */
+ DC.mons=dcList().map((m,i)=>{const full=m.dc&&m.dc.td===dayNum()&&(m.dc.t||0)>=(+CFG.dcDay||0);const e=document.createElement('div');e.className='who mon'+(full?' zz':'');
+  const p=full?{x:20+i*10,y:79}:{x:40+Math.random()*20,y:52+Math.random()*12};Object.assign(e.style,{left:p.x+'%',top:p.y+'%',height:'11%',zIndex:Math.round(p.y)});e.innerHTML=`<img src="${mImg(m)}">`;st.appendChild(e);return {m,e,p,full}});
+ DC.mons.forEach((o,i)=>{if(o.full){dcBub(o.e,'💤',99999);return}const t=setInterval(()=>dcMonWalk(o),2600+i*700);DC.timers.push(t)});
+ DC.timers.push(setInterval(dcChatter,5200));
+ st.onclick=dcTap;
+ if(!SV.dcTip){setTimeout(()=>{const d=st.querySelector('[data-k=teacher]');if(d)dcBub(d,'여기로 와서 말 걸어 줘요!',3200)},500)}
+ if(!dcList().length)setTimeout(()=>{const d=st.querySelector('[data-k=teacher]');if(d)dcBub(d,'바르미를 맡겨 볼래요?',2600)},SV.dcTip?600:4000)}
+function dcMonWalk(o){if(DC.talking&&Math.random()<.5)return;const p={x:36+Math.random()*28,y:50+Math.random()*16};const dx=(p.x-o.p.x)*DC.W/100,dy=(p.y-o.p.y)*DC.H/100,ms=Math.max(400,Math.hypot(dx,dy)/60*1000);
+ o.e.style.transitionDuration=ms+'ms';o.e.style.left=p.x+'%';o.e.style.top=p.y+'%';o.e.style.zIndex=Math.round(p.y);o.e.classList.remove('hop');void o.e.offsetWidth;o.e.classList.add('hop');o.p=p}
+function dcChatter(){const L=DC.mons.filter(o=>!o.full);if(!L.length||DC.talking)return;const o=pick(L),m=o.m,c=m.dc||{};
+ const T=[`오늘 +${c.t||0} 자랐어!`,'선생님이 그림책 읽어 줬어!','미끄럼틀 재밌어!','언제 데리러 와?','받침 공부 같이 할래?','나 키 좀 컸지?'];dcBub(o.e,pick(T),2200);try{voice(m.sp,m.stage,true)}catch(e){}}
+function dcBub(el,t,ms){const st=$('#dcStage');if(!st||!el)return;const r=el.getBoundingClientRect(),s=st.getBoundingClientRect();const b=document.createElement('div');b.className='dcBub';b.innerHTML=t;
+ b.style.left=((r.left+r.width/2-s.left)/s.width*100)+'%';b.style.top=((r.top-s.top)/s.height*100-.6)+'%';st.appendChild(b);const k=setTimeout(()=>b.remove(),ms||2000);DC.timers.push(k)}
+/* 바닥을 누르면 걸어가요. 물건을 누르면 그 앞까지 걸어가서 해요 */
+function dcHotAt(x,y){if(x>38&&x<62&&y>87)return {hot:'exit',stand:[50,93]};
+ for(const o of DCO){const el=$(`#dcStage [data-k=${o.k}]`);if(!el)continue;const r=el.getBoundingClientRect(),s=$('#dcStage').getBoundingClientRect();
+  const L=(r.left-s.left)/s.width*100,R=(r.right-s.left)/s.width*100,T=(r.top-s.top)/s.height*100,B=(r.bottom-s.top)/s.height*100;
+  if(x>=L&&x<=R&&y>=T&&y<=B)return {hot:o.hot,stand:o.stand||DCO.find(z=>z.hot===o.hot&&z.stand).stand}}
+ return null}
+function dcTap(e){if(DC.talking||DC.leaving)return;if(e.target.closest('.dcTalk,.dcBoard,#dcTop,.dcScene'))return;const s=$('#dcStage').getBoundingClientRect();
+ const x=(e.clientX-s.left)/s.width*100,y=(e.clientY-s.top)/s.height*100;const h=dcHotAt(x,y);
+ if(h){dcWalk(h.stand[0],h.stand[1],()=>dcDo(h.hot));return}
+ dcWalk(Math.max(8,Math.min(92,x)),Math.max(40,Math.min(95,y)))}
+function dcWalk(x,y,cb){const el=$('#dcHero');if(!el)return;clearTimeout(DC.moving);clearInterval(DC.stepT);
+ const dx=(x-DC.hero.x)*DC.W/100,dy=(y-DC.hero.y)*DC.H/100,ms=Math.max(120,Math.hypot(dx,dy)/170*1000);
+ el.style.transitionDuration=ms+'ms';el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=Math.round(y)+1;el.classList.add('walk');DC.hero={x,y};
+ const step=()=>{try{sfx('s_wood')}catch(e){}};step();DC.stepT=setInterval(step,280);
+ DC.moving=setTimeout(()=>{clearInterval(DC.stepT);el.classList.remove('walk');cb&&cb()},ms)}
+function dcDo(k){if(k==='exit')return dcLeave();
+ if(k==='desk'){SV.dcTip=1;save();return dcDesk()}
+ if(k==='ruler')return dcRuler();
+ if(k==='shelf'){sfx('book');const N=(SV.notes||[]).filter(n=>n.st<2).slice(-6);const q=N.length?QB.find(x=>x.id===pick(N).q):pick(QB.filter(x=>!qHid(x)));
+  return dcTalk('웃음',q?`📖 그림책에 이렇게 쓰여 있어요.<br>「${esc(q.s).replace('___',`<b style="color:#2f7d1f">${qv(q,q.a)}</b>`)}」<br><span style="font-size:14px">${qv(q,q.b)} (×) → ${qv(q,q.a)} (○) · ${esc(q.tip||'')}</span>`:'그림책이 가득해요!',null,null,N.length?'오늘 헷갈린 낱말이에요':'')}
+ if(k==='slide'){const L=DC.mons.filter(o=>!o.full);sfx('magic');if(L.length){const o=pick(L);o.e.style.transitionDuration='900ms';o.e.style.left='70%';o.e.style.top='77%';o.p={x:70,y:77};setTimeout(()=>{dcBub(o.e,'와아~ 신난다!',1600);try{voice(o.m.sp,o.m.stage,true)}catch(e){}},900)}
+  else dcBub($('#dcHero'),'슝~ 재밌다!',1500);return}
+ if(k==='futon'){const z=DC.mons.filter(o=>o.full);return dcBub($('#dcHero'),z.length?'쉿, 오늘 많이 자라서 쉬고 있어요':'폭신폭신한 낮잠 이불이에요',2000)}}
+/* 대화 상자 */
+function dcTalk(face,html,btns,next,nm){DC.talking=true;const st=$('#dcStage');st.querySelectorAll('.dcTalk').forEach(x=>x.remove());
+ const d=document.createElement('div');d.className='dcTalk';d.innerHTML=`<div class="face"><img src="${DCI('얼굴_'+face)}"></div><div class="tx"><div class="nm">${nm||'돌봄 선생님'}</div><div>${html}</div>${btns?`<div class="bt">${btns.map((b,i)=>`<button class="${b[2]?'w':''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`:`<div class="next">▼ 눌러서 계속</div>`}</div>`;
+ st.appendChild(d);
+ if(btns)d.querySelectorAll('.bt button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();sfx('click');d.remove();DC.talking=false;btns[+b.dataset.i][1]()});
+ else d.onclick=ev=>{ev.stopPropagation();sfx('click');d.remove();DC.talking=false;(next||(()=>{}))()}}
+function dcDesk(){const L=dcList(),mx=Math.max(1,+CFG.dcMax||2);
+ dcTalk('웃음',L.length?`${L.map(m=>`<b>${esc(monName(m))}</b>`).join(', ')}, 모두 잘 놀고 있어요! 무엇을 할까요?`:'바르미를 맡겨 주면 제가 잘 돌볼게요. 무엇을 할까요?',
+  [[`🐣 맡기기 (${L.length}/${mx})`,dcGive],['🎒 찾아가기',dcTakeList],['❓ 어린이집이 뭐예요?',dcHelp],['👋 괜찮아요',()=>{},1]])}
+function dcHelp(){dcTalk('웃음',`바르미를 맡기면 네가 <b>전투에서 문제를 맞힐 때마다</b> 맡긴 바르미도 경험치를 받아요.<br>하루에 받는 양은 정해져 있고, 네가 가진 다른 바르미 중 가장 높은 레벨까지만 자라요.`,null,()=>dcTalk('칭찬','맡긴 바르미는 대전과 교환에는 못 나가요. 데려가고 싶으면 언제든 와서 찾아가요!',null,dcDesk))}
+function dcCan(m){return m&&!m.dc&&!isLegB(m.sp)}
+function dcGive(){const L=dcList(),mx=Math.max(1,+CFG.dcMax||2);if(L.length>=mx)return dcTalk('놀람',`지금은 ${mx}마리까지만 돌볼 수 있어요. 먼저 한 마리를 찾아가 주세요.`,null,dcDesk);
+ const C=[...SV.team.map(m=>({m,t:1})),...SV.box.filter(m=>!m.dc).map(m=>({m,t:0}))].filter(o=>dcCan(o.m)&&!(o.t&&SV.team.filter(x=>!x.dc).length<=1));
+ if(!C.length)return dcTalk('놀람','맡길 수 있는 바르미가 없어요. 전설 바르미와 혼자 남은 대표 바르미는 맡길 수 없어요.',null,dcDesk);
+ dcTalk('웃음',`누구를 맡길까요?<div class="dcPick">${C.map((o,i)=>`<button data-u="${o.m.uid}"><img src="${mImg(o.m)}"><span>${esc(monName(o.m))}<br>Lv.${o.m.lv}${o.t?' · 팀':''}</span></button>`).join('')}</div>`,[['돌아가기',dcDesk,1]]);
+ $$('#dcStage .dcPick button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const u=b.dataset.u;$$('#dcStage .dcTalk').forEach(x=>x.remove());DC.talking=false;dcPut(u)})}
+function dcPut(u){const t=SV.team.findIndex(m=>m.uid===u);let m;if(t>=0){if(SV.team.length<=1)return;m=SV.team.splice(t,1)[0];SV.box.push(m)}else m=SV.box.find(x=>x.uid===u);if(!m)return;
+ m.dc={d:dayNum(),td:dayNum(),t:0,x:0};dcSort();save();sfx('heal');try{voice(m.sp,m.stage,true)}catch(e){}
+ dcTalk('칭찬',`<b>${esc(josa(monName(m),'은','는'))}</b> 제가 잘 돌볼게요!<br>문제를 맞힐 때마다 함께 자랄 거예요.`,null,()=>{dcRoom();setTimeout(()=>{const o=DC.mons.find(x=>x.m===m);if(o)dcBub(o.e,'잘 다녀와!',2000)},400)})}
+function dcTakeList(){const L=dcList();if(!L.length)return dcTalk('놀람','지금 맡긴 바르미가 없어요.',null,dcDesk);
+ dcTalk('웃음',`누구를 데려갈까요?<div class="dcPick">${L.map(m=>{const p=dcProject(m);return `<button data-u="${m.uid}"><img src="${mImg(m)}"><span>${esc(monName(m))}<br>Lv.${m.lv}${p.lv>m.lv?` → <b style="color:#3f8f2a">${p.lv}</b>`:''}</span></button>`}).join('')}</div>`,[['돌아가기',dcDesk,1]]);
+ $$('#dcStage .dcPick button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();const u=b.dataset.u;$$('#dcStage .dcTalk').forEach(x=>x.remove());DC.talking=false;dcTake(u)})}
+function dcTake(u){const m=dcList().find(x=>x.uid===u);if(!m)return;const lv0=m.lv,st0=m.stage,days=Math.max(0,dayNum()-(m.dc.d||dayNum()));const ev=dcApply(m);delete m.dc;
+ const toTeam=SV.team.length<3;if(toTeam){const i=SV.box.indexOf(m);if(i>=0)SV.box.splice(i,1);SV.team.push(m)}dcSort();save();
+ const evo=ev.filter(e=>e.evo);dcCelebrate(m,lv0,st0,toTeam,()=>{let k=0;const nx=()=>{if(k>=evo.length){dcRoom();return}const e=evo[k++];evoShow({m,evo:e.evo},()=>{ovOff();nx()})};nx()})}
+/* 성장 축하 화면 */
+function dcCelebrate(m,lv0,st0,toTeam,cb){const st=$('#dcStage');const up=m.lv-lv0;sfx(up>0?'reward':'heal');
+ const conf=Array.from({length:26},(_,i)=>`<i class="dcConf" style="left:${Math.random()*100}%;background:${['#f7a8b8','#ffd36b','#9bd36a','#8cc8f0','#c9a6ef'][i%5]};animation-duration:${2.4+Math.random()*2.4}s;animation-delay:${-Math.random()*3}s"></i>`).join('');
+ const sc=document.createElement('div');sc.className='dcScene';sc.style.backgroundImage=`url("${DCI('축하','webp')}")`;
+ sc.innerHTML=`${up>0?conf:''}<div style="position:absolute;left:0;right:0;top:9%;text-align:center"><div style="font-size:28px;font-weight:bold;color:#8a5a1c;text-shadow:0 2px 0 #fff">${up>0?'🌱 쑥쑥 자랐어요!':'🌼 잘 놀다 왔어요!'}</div>
+ <div style="font-size:18px;color:#6b4a22;margin-top:6px">${esc(monName(m))} ${up>0?`Lv.${lv0} → <b style="color:#3f8f2a;font-size:24px">Lv.${m.lv}</b>`:`Lv.${m.lv}`}</div></div>
+ <img src="${mImg4({sp:m.sp,stage:st0})}" style="position:absolute;left:50%;top:60%;width:46%;transform:translate(-50%,-50%);animation:dcHop .7s ease-out 2;filter:drop-shadow(0 6px 6px rgba(90,60,20,.3))">
+ <div class="dcTalk" style="position:absolute"><div class="face"><img src="${DCI('얼굴_칭찬')}"></div><div class="tx"><div class="nm">돌봄 선생님</div><div>${up>0?`문제를 맞힐 때마다 같이 힘냈어요. ${up}레벨이나 올랐어요!`:'조금 더 맡겨 두면 더 자랄 거예요. 오늘도 잘 놀았어요!'}${toTeam?'<br>팀에 넣어 두었어요.':'<br>팀이 꽉 차서 상자에 넣어 두었어요.'}</div><div class="next">▼ 눌러서 계속</div></div></div>`;
+ st.appendChild(sc);try{voice(m.sp,m.stage,true)}catch(e){}DC.talking=true;sc.onclick=ev=>{ev.stopPropagation();sfx('click');sc.remove();DC.talking=false;cb&&cb()}}
+/* 키재기 벽: 맡긴 바르미가 얼마나 자랐는지 */
+function dcRuler(){const L=dcList();sfx('record');const st=$('#dcStage');st.querySelectorAll('.dcBoard').forEach(x=>x.remove());const mx=+CFG.dcDay||0,d=dayNum();
+ const b=document.createElement('div');b.className='dcBoard';b.innerHTML=`<div style="font-size:19px;color:#8a5a1c;margin-bottom:4px">📏 키재기 벽</div>${L.length?L.map(m=>{const c=m.dc||{},t=c.td===d?(c.t||0):0,p=dcProject(m);
+  return `<div class="row"><img src="${mImg(m)}"><div style="flex:1"><div>${esc(monName(m))} · Lv.${m.lv}${p.lv>m.lv?` → <b style="color:#3f8f2a">Lv.${p.lv}</b>`:''}</div><div class="small">오늘 받은 경험치 ${t} / ${mx}${t>=mx&&mx?' · 오늘은 다 자랐어요 💤':''}</div><div class="bar"><i style="width:${mx?Math.min(100,t/mx*100):0}%"></i></div>${m.lv>=dcCapLv()?`<div class="small" style="color:#b0642a">가진 바르미 중 가장 높은 레벨이라 지금은 더 자라지 않아요. 다른 바르미를 키우면 함께 자라요!</div>`:''}</div></div>`}).join(''):'<div class="small" style="padding:10px 0">아직 맡긴 바르미가 없어요.<br>선생님 책상에서 바르미를 맡겨 봐요!</div>'}
+ <div class="small" style="margin-top:6px">전투에서 문제를 맞히면 맡긴 바르미도 자라요. 내 바르미 중 가장 높은 레벨(Lv.${dcCapLv()})까지 자랄 수 있어요.</div><button class="btn sm" style="margin-top:8px">닫기</button>`;
+ st.appendChild(b);DC.talking=true;b.querySelector('button').onclick=ev=>{ev.stopPropagation();b.remove();DC.talking=false}}
+
 </script>
 </body></html>
