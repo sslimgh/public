@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-17-2';
+var APP_BUILD = '2026-12-17-3';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -5587,6 +5587,32 @@ function dcRuler(){const L=dcList();sfx('record');const st=$('#dcStage');st.quer
   return `<div class="row"><img src="${mImg(m)}"><div style="flex:1"><div>${esc(monName(m))} · Lv.${m.lv}${p.lv>m.lv?` → <b style="color:#3f8f2a">Lv.${p.lv}</b>`:''}</div><div class="small">오늘 받은 경험치 ${t} / ${mx}${t>=mx&&mx?' · 오늘은 다 자랐어요 💤':''}</div><div class="bar"><i style="width:${mx?Math.min(100,t/mx*100):0}%"></i></div>${m.lv>=dcCapLv()?`<div class="small" style="color:#b0642a">가진 바르미 중 가장 높은 레벨이라 지금은 더 자라지 않아요. 다른 바르미를 키우면 함께 자라요!</div>`:''}</div></div>`}).join(''):'<div class="small" style="padding:10px 0">아직 맡긴 바르미가 없어요.<br>선생님 책상에서 바르미를 맡겨 봐요!</div>'}
  <div class="small" style="margin-top:6px">전투에서 문제를 맞히면 맡긴 바르미도 자라요. 내 바르미 중 가장 높은 레벨(Lv.${dcCapLv()})까지 자랄 수 있어요.</div><button class="btn sm" style="margin-top:8px">닫기</button>`;
  st.appendChild(b);DC.talking=true;b.querySelector('button').onclick=ev=>{ev.stopPropagation();b.remove();DC.talking=false}}
+
+</script>
+<script>
+/* ===================== 🪧 건물 표지판 (2026-12-17) =====================
+ * 모든 구역의 건물 문 옆에 작은 나무 표지판을 늘 세워 두어요. 글자는 게임이 직접 써서 또렷해요.
+ * 주인공이 표지판 뒤에 서면 반쯤 비쳐 보여 거슬리지 않게 해요. */
+{const D={bldSign:true};for(const k in D){CFG_DEF[k]=D[k];if(CFG[k]===undefined)CFG[k]=D[k]}
+ CFG_INFO.push(['bldSign','건물 표지판','b','마을 건물 문 옆에 작은 나무 표지판으로 건물 이름을 늘 보여 줘요.'])}
+const SIGN={img:null,cache:{}};
+function signImg(){if(!SIGN.img){SIGN.img=new Image();SIGN.img.src=GR_DIR+'표지판.png'}return SIGN.img}
+function signLabel(n){return String(n||'').replace(/\s+/g,' ').trim()}
+function signCanvas(label,w){const k=label+'|'+Math.round(w);if(SIGN.cache[k])return SIGN.cache[k];const i=signImg();if(!i.complete||!i.naturalWidth)return null;
+ const h=w*i.naturalHeight/i.naturalWidth,dpr=1,c=document.createElement('canvas');c.width=Math.round(w);c.height=Math.round(h);const g=c.getContext('2d');g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';g.drawImage(i,0,0,c.width,c.height);
+ /* 판자 부분: 위쪽 약 60% */
+ const bx=c.width*.08,bw=c.width*.84,cy=c.height*.31;let t=label,fs=c.height*.24;const font=s=>`bold ${s}px "Jua","Gowun Dodum","Noto Sans KR",sans-serif`;
+ g.font=font(fs);if(g.measureText(t).width>bw&&/바르미 |바름 박사 /.test(t)){t=t.replace(/바르미 |바름 박사 /,'');}
+ while(fs>c.height*.13&&(g.font=font(fs),g.measureText(t).width>bw))fs-=1;
+ g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,fs*.16);g.strokeStyle='rgba(255,248,230,.9)';g.strokeText(t,c.width/2,cy);g.fillStyle='#6b4320';g.fillText(t,c.width/2,cy);
+ const ks=Object.keys(SIGN.cache);if(ks.length>40)delete SIGN.cache[ks[0]];return SIGN.cache[k]=c}
+function signDraw(){if(CFG.bldSign===false||!cx||typeof A_!=='function')return;const L=A_().bld||[];if(!L.length)return;const i=signImg();if(!i.complete||!i.naturalWidth)return;
+ const CX=Math.round(camX),CY=Math.round(camY),W=cv.width,H=cv.height,P=window.HPOS;cx.save();cx.setTransform(1,0,0,1,-CX,-CY);
+ for(const b of L){if(!b.door||!b.n)continue;const left=(b.door[0]-b.x)<b.w/2,sw=TS*1.5,c=signCanvas(signLabel(b.n),sw);if(!c)continue;
+  const sh=sw*c.height/c.width,x=(b.door[0]+.5+(left?-1:1))*TS-sw/2,y=(b.door[1]+1)*TS-sh-TS*.08;if(x>CX+W||x+sw<CX||y>CY+H||y+sh<CY)continue;
+  let al=.95;if(P&&P.x>x&&P.x<x+sw&&P.bot>y&&P.top<y+sh)al=.45;cx.globalAlpha=al;cx.drawImage(c,Math.round(x),Math.round(y));}
+ cx.globalAlpha=1;cx.restore()}
+{const _dw=draw;draw=function(now){const r=_dw.apply(this,arguments);try{signDraw()}catch(e){}return r}}
 
 </script>
 </body></html>
