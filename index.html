@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-17-3';
+var APP_BUILD = '2026-12-23';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -1734,7 +1734,7 @@ function hpick(n){const th=thm();
  return M[n]||null}
 function handProp(n,x,y,w,h,al,now){const p=hpick(n);if(!p)return false;const i=hi(p[0]);if(!i.complete||!i.naturalWidth)return false;
  let ww=TS*p[1],hh=ww*i.naturalHeight/i.naturalWidth;if(p[2]){hh=TS*1.55;ww=hh*i.naturalWidth/i.naturalHeight}
- if(/^bld_/.test(n)){ww=Math.min(ww,TS*w*1.02);hh=ww*i.naturalHeight/i.naturalWidth;const mh=TS*(n==='bld_lab'?h-1.12:h+.08);if(hh>mh){hh=mh;ww=hh*i.naturalWidth/i.naturalHeight}}
+ if(/^bld_/.test(n)){ww=Math.min(ww,TS*w*1.02);hh=ww*i.naturalHeight/i.naturalWidth;const mh=TS*(n==='bld_lab'?h-1.12:n==='bld_tower'?h+2.2:h+.08);if(hh>mh){hh=mh;ww=hh*i.naturalWidth/i.naturalHeight}}
  const bx=x*TS+TS/2,by=y*TS+TS+TS*.06;cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';if(al!=null)cx.globalAlpha=al;
  /* 주인공이 나무·건물 뒤에 서면 앞의 그림을 반쯤 비춰서 주인공이 보이게 */
  {const P=window.HPOS;if(P&&hh>TS*1.2&&p[0]!=='tallgrass'&&y>P.ry-.01&&bx+ww/2>P.x-TS*.3&&bx-ww/2<P.x+TS*.3&&by-hh<P.bot&&by>P.top)cx.globalAlpha=(al!=null?al:1)*.5}
@@ -5479,13 +5479,14 @@ document.head.insertAdjacentHTML('beforeend',`<style>
  ($('#mapS')||document.body).parentNode.appendChild(sec);const f=document.createElement('div');f.id='dcFade';document.body.appendChild(f)}
 const DC={b:null,hero:{x:50,y:90},timers:[],moving:null,mons:[],talking:false};
 /* 놀이방 물건: 그림, 바닥 기준 자리(%), 너비(%), 누르면 하는 일, 그 앞에 설 자리 */
-const DCO=[
+let DCO=[
  {k:'teacher',img:'선생님',x:27,y:36,h:23,hot:'desk',cls:'teacher'},
  {k:'desk',img:'접수대',x:27,y:46,w:37,hot:'desk',stand:[30,55]},
  {k:'shelf',img:'책장',x:62,y:34,w:27,hot:'shelf',stand:[62,43]},
  {k:'ruler',img:'키재기',x:88,y:33,h:23,hot:'ruler',stand:[84,43]},
  {k:'slide',img:'미끄럼틀',x:74,y:76,w:44,hot:'slide',stand:[62,82]},
  {k:'futon',img:'이불',x:25,y:78,w:40,hot:'futon',stand:[40,84]}];
+var DCO_DC=DCO;
 function dcFit(){const S=$('#dcS'),st=$('#dcStage');if(!S||!st)return;const W=S.clientWidth,H=S.clientHeight;let h=H,w=h*9/16;if(w>W){w=W;h=w*16/9}
  Object.assign(st.style,{width:w+'px',height:h+'px',left:(W-w)/2+'px',top:(H-h)+'px'});DC.W=w;DC.H=h}
 addEventListener('resize',()=>{if(scrNow()==='dcS')dcFit()});
@@ -5526,14 +5527,14 @@ function dcBub(el,t,ms){const st=$('#dcStage');if(!st||!el)return;const r=el.get
  b.style.left=((r.left+r.width/2-s.left)/s.width*100)+'%';b.style.top=((r.top-s.top)/s.height*100-.6)+'%';st.appendChild(b);const k=setTimeout(()=>b.remove(),ms||2000);DC.timers.push(k)}
 /* 바닥을 누르면 걸어가요. 물건을 누르면 그 앞까지 걸어가서 해요 */
 function dcHotAt(x,y){if(x>38&&x<62&&y>87)return {hot:'exit',stand:[50,93]};
- for(const o of DCO){const el=$(`#dcStage [data-k=${o.k}]`);if(!el)continue;const r=el.getBoundingClientRect(),s=$('#dcStage').getBoundingClientRect();
+ for(const o of DCO){if(o.box){const [L,T,R,B]=o.box;if(x>=L&&x<=R&&y>=T&&y<=B)return {hot:o.hot,stand:o.stand};continue}const el=$(`#dcStage [data-k=${o.k}]`);if(!el)continue;const r=el.getBoundingClientRect(),s=$('#dcStage').getBoundingClientRect();
   const L=(r.left-s.left)/s.width*100,R=(r.right-s.left)/s.width*100,T=(r.top-s.top)/s.height*100,B=(r.bottom-s.top)/s.height*100;
   if(x>=L&&x<=R&&y>=T&&y<=B)return {hot:o.hot,stand:o.stand||DCO.find(z=>z.hot===o.hot&&z.stand).stand}}
  return null}
 function dcTap(e){if(DC.talking||DC.leaving)return;if(e.target.closest('.dcTalk,.dcBoard,#dcTop,.dcScene'))return;const s=$('#dcStage').getBoundingClientRect();
  const x=(e.clientX-s.left)/s.width*100,y=(e.clientY-s.top)/s.height*100;const h=dcHotAt(x,y);
- if(h){dcWalk(h.stand[0],h.stand[1],()=>dcDo(h.hot));return}
- dcWalk(Math.max(8,Math.min(92,x)),Math.max(40,Math.min(95,y)))}
+ if(h){dcWalk(h.stand[0],h.stand[1],()=>(DC.onDo||dcDo)(h.hot));return}
+ dcWalk(Math.max(8,Math.min(92,x)),Math.max(DC.ymin||40,Math.min(95,y)))}
 function dcWalk(x,y,cb){const el=$('#dcHero');if(!el)return;clearTimeout(DC.moving);clearInterval(DC.stepT);
  const dx=(x-DC.hero.x)*DC.W/100,dy=(y-DC.hero.y)*DC.H/100,ms=Math.max(120,Math.hypot(dx,dy)/170*1000);
  el.style.transitionDuration=ms+'ms';el.style.left=x+'%';el.style.top=y+'%';el.style.zIndex=Math.round(y)+1;el.classList.add('walk');DC.hero={x,y};
@@ -5549,7 +5550,7 @@ function dcDo(k){if(k==='exit')return dcLeave();
  if(k==='futon'){const z=DC.mons.filter(o=>o.full);return dcBub($('#dcHero'),z.length?'쉿, 오늘 많이 자라서 쉬고 있어요':'폭신폭신한 낮잠 이불이에요',2000)}}
 /* 대화 상자 */
 function dcTalk(face,html,btns,next,nm){DC.talking=true;const st=$('#dcStage');st.querySelectorAll('.dcTalk').forEach(x=>x.remove());
- const d=document.createElement('div');d.className='dcTalk';d.innerHTML=`<div class="face"><img src="${DCI('얼굴_'+face)}"></div><div class="tx"><div class="nm">${nm||'돌봄 선생님'}</div><div>${html}</div>${btns?`<div class="bt">${btns.map((b,i)=>`<button class="${b[2]?'w':''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`:`<div class="next">▼ 눌러서 계속</div>`}</div>`;
+ const d=document.createElement('div');d.className='dcTalk';d.innerHTML=`<div class="face"><img src="${/[\/:]/.test(face)?face:DCI('얼굴_'+face)}"></div><div class="tx"><div class="nm">${nm||'돌봄 선생님'}</div><div>${html}</div>${btns?`<div class="bt">${btns.map((b,i)=>`<button class="${b[2]?'w':''}" data-i="${i}">${b[0]}</button>`).join('')}</div>`:`<div class="next">▼ 눌러서 계속</div>`}</div>`;
  st.appendChild(d);
  if(btns)d.querySelectorAll('.bt button').forEach(b=>b.onclick=ev=>{ev.stopPropagation();sfx('click');d.remove();DC.talking=false;btns[+b.dataset.i][1]()});
  else d.onclick=ev=>{ev.stopPropagation();sfx('click');d.remove();DC.talking=false;(next||(()=>{}))()}}
@@ -5613,6 +5614,108 @@ function signDraw(){if(CFG.bldSign===false||!cx||typeof A_!=='function')return;c
   let al=.95;if(P&&P.x>x&&P.x<x+sw&&P.bot>y&&P.top<y+sh)al=.45;cx.globalAlpha=al;cx.drawImage(c,Math.round(x),Math.round(y));}
  cx.globalAlpha=1;cx.restore()}
 {const _dw=draw;draw=function(now){const r=_dw.apply(this,arguments);try{signDraw()}catch(e){}return r}}
+
+</script>
+<script>
+/* ===================== 🥋 도장 · 🗼 탑 건물 (2026-12-23) =====================
+ * 마을 아래쪽 어린이집 옆에 도장과 탑을 짓고, 메뉴·쉼터 버튼은 없애요. 꼭 건물로 걸어 들어가야 해요.
+ * 도장 로비: 관장님, 구역별 수련실 문 4개, 두목의 문, 배지판. 문으로 걸어가면 그 구역 도장(기존 장면)으로 들어가요.
+ * 탑 1층: 탑지기, 기록판, 위로 가는 계단. 층이 올라갈수록 방 모습이 5가지로 바뀌어요. */
+const RMI=(n,ext)=>GR_DIR+n+'.'+(ext||'png');
+ASSETS.H_dj_house=RMI('도장_외관');ASSETS.H_tw_house=RMI('탑_외관');ASSETS.bld_dojo=RMI('도장_외관');ASSETS.bld_tower=RMI('탑_외관');
+/* ---------- 마을: 어린이집 옆 두 자리에 도장과 탑 ---------- */
+{const V=AREAS.village,mp=V.map;
+ if(mp.length===26&&/^T\.XXXX\.{6}:/.test(mp[19])){
+  for(const y of [19,20,21])mp[y]='T.XXXX.XXXX.:...XXXX....T';
+  mp[22]='T..D....D...:....D......T';mp[23]='T..'+':'.repeat(15)+'.'.repeat(6)+'T';
+  if(mp.every(r=>r.length===mp[0].length)){
+   V.bld=V.bld.concat([{k:'bld_dojo',x:7,y:19,w:4,h:3,door:[8,22],act:'dojo',n:'🥋 틀림단 도장'},{k:'bld_tower',x:16,y:19,w:4,h:3,door:[17,22],act:'tower',n:'🗼 바른글 탑'}]);
+   V.deco=(V.deco||[]).filter(d=>!(d[0]===7&&d[1]===22)).concat([[11,22,'H:sunflower:.95',1],[22,22,'H:pot:.75',1]])}}}
+{const _hp=hpick;hpick=function(n){if(n==='bld_dojo')return ['dj_house',3.9];if(n==='bld_tower')return ['tw_house',3];return _hp.apply(this,arguments)}}
+/* 메뉴·쉼터의 탑·도장 버튼은 없애요 */
+document.head.insertAdjacentHTML('beforeend',`<style>#twB,#djB,#twS,#djS{display:none!important}
+#dcStage .rmLbl{position:absolute;transform:translate(-50%,0);background:rgba(255,250,236,.92);border:2px solid #c9a26b;border-radius:10px;padding:1px 6px;font-size:11.5px;color:#5b4326;white-space:nowrap;pointer-events:none;z-index:60}
+#dcStage .rmLock{position:absolute;transform:translate(-50%,-50%);font-size:22px;pointer-events:none;z-index:61;filter:drop-shadow(0 2px 2px rgba(0,0,0,.3))}
+#dcStage .o.done img{filter:saturate(.6) brightness(1.05)}
+.twBand{position:absolute;left:50%;top:3%;transform:translateX(-50%);background:rgba(255,250,236,.92);border:2px solid #c9a26b;border-radius:12px;padding:3px 10px;font-size:14px;color:#5b4326;z-index:50;white-space:nowrap}
+#dcStage .o .bdg{position:absolute;transform:translate(-50%,-50%);text-align:center;font-size:20px;pointer-events:none}
+#dcStage .o .bdg i{font-style:normal;font-size:14px;color:#b8996b;font-weight:bold}
+.rmSlots{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0}
+.rmSlots div{background:#fff;border:2px solid #ead9b8;border-radius:12px;padding:6px;text-align:center;font-size:13px}
+.rmSlots b{display:block;font-size:26px}
+</style>`);
+/* ---------- 실내 공통: 어린이집 놀이방 장치를 함께 써요 ---------- */
+var DCO_DC_SAVE=DCO_DC;
+function rmBase(kind,title,bg,objs,ymin){dcClear();DC.kind=kind;DC.inside=true;DC.ymin=ymin||42;DCO=objs;const st=$('#dcStage');$('#dcTop .nm').textContent=title;st.style.backgroundImage=`url("${bg}")`;
+ let h='';objs.forEach(o=>{if(!o.src)return;const sz=o.w?`width:${o.w}%`:`height:${o.h}%`;h+=`<div class="o ${o.cls||''}" data-k="${o.k}" style="left:${o.x}%;top:${o.y}%;${sz};z-index:${Math.round(o.y)}">${o.h?`<img src="${o.src}" style="height:100%;width:auto">`:`<img src="${o.src}">`}${o.inner||''}</div>`;
+  if(o.lbl)h+=`<div class="rmLbl" style="left:${o.x}%;top:${o.y+.6}%">${o.lbl}</div>`;if(o.lock)h+=`<div class="rmLock" style="left:${o.x}%;top:${o.y-6}%">🔒</div>`});
+ if(kind==='tower')h+=`<div class="dcGlow" style="left:50%;top:22%;width:26%;height:12%"></div>`;h+=`<div class="dcGlow" style="left:50%;top:93%;width:22%;height:6%"></div><div class="who" id="dcHero" style="left:50%;top:92%;height:14%;z-index:92"><img src="${IMG('h_'+(SV.hero||'boy1')+'_f')||''}"></div>`;
+ st.innerHTML=h;DC.hero={x:50,y:92};DC.mons=[];st.onclick=dcTap;return st}
+function rmEnter(b,kind,fn){DC.b=b;busy=true;try{path=[];mv=null}catch(e){}try{$('#toast').style.display='none'}catch(e){}sfx('door');dcFade(true);
+ setTimeout(()=>{show('dcS');dcFit();fn();setTimeout(()=>dcFade(false),60)},380)}
+function rmBack(fn){scnClose();show('dcS');dcFit();busy=true;fn();try{bgmUpd&&bgmUpd()}catch(e){}}
+{const _bg=bldGo;bldGo=function(i){const b=A_().bld&&A_().bld[i];
+ if(b&&b.act==='dojo'){if(CFG.dojoOn===false){toast('선생님이 도장을 꺼 두었어요');busy=false;return}rmEnter(b,'dojo',djRoom);return}
+ if(b&&b.act==='tower'){if(CFG.towerOn===false){toast('선생님이 탑을 꺼 두었어요');busy=false;return}rmEnter(b,'tower',twRoom);return}
+ return _bg.apply(this,arguments)}}
+{const _lv=dcLeave;dcLeave=function(){DC.inside=false;return _lv.apply(this,arguments)}}
+{const _dr=dcRoom;dcRoom=function(){DC.kind='dc';DC.inside=true;DC.ymin=40;if(DCO_DC_SAVE)DCO=DCO_DC_SAVE;$('#dcTop .nm').textContent='🏡 바르미 어린이집';return _dr.apply(this,arguments)}}
+/* 도장 장면에서 「나가기」나 지고 나면 로비로 돌아와요 */
+{const _sl=scnLeave;scnLeave=function(){if(SC.busy)return;if(DC.inside&&DC.kind==='dojo'){rmBack(djRoom);return}return _sl.apply(this,arguments)}}
+{const _sa=scnAfterDojo;scnAfterDojo=async function(ev){const r=await _sa.apply(this,arguments);try{if(DC.inside&&DC.kind==='dojo'){const b=[...document.querySelectorAll('#scnTalk button')].find(x=>x.textContent.includes('도장 목록'));if(b)b.remove();const o=[...document.querySelectorAll('#scnTalk button')].find(x=>x.textContent.includes('나가기'));if(o)o.textContent='🥋 도장 로비로'}}catch(e){}return r}}
+{const _gs=goShelter;goShelter=function(){if(DC.inside&&DC.kind!=='dc'){dcClear();DC.inside=false}return _gs.apply(this,arguments)}}
+/* ---------- 🥋 도장 로비 ---------- */
+const DJF=f=>RMI('도장_얼굴_'+f);
+function djTalk(f,html,btns,next){dcTalk(DJF(f),html,btns,next,'관장님')}
+function djRoom(){const D=djSt(),all=D.z.every(v=>v>=3),O=[
+ {k:'d1',src:RMI('도장_문'),x:11,y:42,w:19,hot:'z1',stand:[12,50]},{k:'d2',src:RMI('도장_문'),x:30.5,y:42,w:19,hot:'z2',stand:[31,50]},
+ {k:'boss',src:RMI('도장_두목문'),x:50,y:43,w:21,hot:'boss',stand:[50,50]},
+ {k:'d3',src:RMI('도장_문'),x:69.5,y:42,w:19,hot:'z3',stand:[69,50]},{k:'d4',src:RMI('도장_문'),x:89,y:42,w:19,hot:'z4',stand:[88,50]},
+ {k:'master',src:RMI('도장_관장'),x:20,y:70,h:21,hot:'master',stand:[32,74],cls:'teacher'},
+ {k:'board',src:RMI('도장_배지판'),x:80,y:71,w:25,hot:'board',stand:[68,75],inner:[[29.9,32.3],[69.7,32.3],[29.9,60.6],[69.7,60.6]].map(([x,y],i)=>`<span class="bdg" style="left:${x}%;top:${y}%">${D.z[i]>=3?'🏅':`<i>${i+1}</i>`}</span>`).join('')}];
+ [1,2,3,4].forEach(z=>{const o=O[z===1?0:z===2?1:z===3?3:4],v=D.z[z-1];o.lbl=`${v>=3?'🏅':''}${String(zoneName(z)).replace(/^\s*\d+\s*구역\s*/,'')}`;if(!djOpen(z))o.lock=1;if(v>=3)o.cls='done'});
+ O[2].lbl=D.fin?'👑 두목의 방':'💀 두목의 방';if(!all)O[2].lock=1;
+ rmBase('dojo','🥋 틀림단 도장',RMI('도장_로비','webp'),O,49);DC.onDo=djDo;
+ setTimeout(()=>{const m=$('#dcStage [data-k=master]');if(!m)return;if(!SV.djSeen){SV.djSeen=1;save();djTalk('웃음','어서 오너라! 여기는 <b>틀림단 도장</b>이란다.',null,()=>djTalk('웃음','맞춤법을 일부러 틀리게 퍼뜨리는 「틀림단」이 구역마다 수련실을 차지했어. 뒤쪽 문으로 들어가 졸개 2명과 간부를 물리치면 <b>도장 배지</b>를 받는단다.',null,()=>djTalk('칭찬','배지 4개를 모두 모으면 가운데 <b>두목의 문</b>이 열려. 힘내거라!')))}
+  else dcBub(m,pick(all?['두목의 문이 열렸구나!','배지를 다 모으다니 대단하구나!']:['오늘도 수련하러 왔구나!','뒤쪽 문으로 들어가 보렴','배지판을 보면 어디까지 했는지 알 수 있지']),2400)},450)}
+function djDo(k){if(k==='exit')return dcLeave();const D=djSt();
+ if(/^z\d$/.test(k)){const z=+k[1];if(!djOpen(z)){const d=$(`#dcStage [data-k=d${z}]`);dcBub(d,'🔒 앞 구역 도장을 먼저 깨요',1800);sfx('no');return}
+  sfx('door');dcFade(true);setTimeout(()=>{dcFade(false);dojoMeet(z)},300);return}
+ if(k==='boss'){if(!D.z.every(v=>v>=3)){dcBub($('#dcStage [data-k=boss]'),`🔒 배지 ${D.z.filter(v=>v>=3).length}/4 · 4개를 모으면 열려요`,2000);sfx('no');return}
+  sfx('door');dcFade(true);setTimeout(()=>{dcFade(false);dojoMeet(5)},300);return}
+ if(k==='master'){const n=D.z.filter(v=>v>=3).length;
+  return djTalk(n>=4?'칭찬':'웃음',n>=4?(D.fin?'두목까지 물리친 진짜 원정대로구나! 언제든 다시 겨뤄도 좋단다.':'배지를 모두 모았구나! 가운데 두목의 문으로 가 보렴.'):`지금까지 배지를 <b>${n}개</b> 모았구나. 다음은 <b>${zoneName(D.z.findIndex(v=>v<3)+1)}</b> 수련실이란다.`,
+   [['❓ 도장이 뭐예요?',()=>djTalk('웃음','구역마다 틀림단 졸개 2명과 간부가 기다린단다. 다 이기면 그 구역 배지를 받아. 도장에서는 도망칠 수 없으니 바르미 체력을 채우고 오렴!',null,()=>djDo('master'))],['👋 알겠어요',()=>{},1]])}
+ if(k==='board'){sfx('record');const st=$('#dcStage');st.querySelectorAll('.dcBoard').forEach(x=>x.remove());const b=document.createElement('div');b.className='dcBoard';
+  b.innerHTML=`<div style="font-size:19px;color:#8a5a1c">🏅 도장 배지판</div><div class="rmSlots">${[1,2,3,4].map(z=>{const v=D.z[z-1];return `<div><b>${v>=3?'🏅':djOpen(z)?'⬜':'🔒'}</b>${zoneName(z)}<br><span class="small">${v>=3?'배지 받음':['졸개1','졸개2','간부'].map((n,i)=>i<v?'✅':'⬜').join(' ')}</span></div>`}).join('')}</div>
+  <div style="text-align:center;font-size:15px">${D.fin?'👑 두목 엉망대왕을 물리쳤어요!':D.z.every(v=>v>=3)?'💀 두목의 문이 열렸어요!':'💀 배지 4개를 모으면 두목의 문이 열려요'}</div><button class="btn sm" style="margin-top:8px">닫기</button>`;
+  st.appendChild(b);DC.talking=true;b.querySelector('button').onclick=ev=>{ev.stopPropagation();b.remove();DC.talking=false}}}
+/* ---------- 🗼 탑 ---------- */
+const TWF=f=>RMI('탑_얼굴_'+f);
+const TWB=[{f:1,n:'🪨 돌계단 층'},{f:10,n:'📚 책의 층'},{f:20,n:'💎 수정의 층'},{f:30,n:'☁️ 구름 정원 층'},{f:40,n:'✨ 별빛 꼭대기'}];
+function twBand(F){let k=0;TWB.forEach((b,i)=>{if(F>=b.f)k=i});return k}
+function twTalk(f,html,btns,next){dcTalk(TWF(f),html,btns,next,'탑지기')}
+{const _so=scnOpen;scnOpen=function(bg,t){const st=_so.apply(this,arguments);try{if(bg==='bg_tower'&&TW&&TW.on){const k=twBand(TW.floor),u=RMI('탑_층'+(k+1),'webp');st.querySelector('.scnBg').src=u;const bl=$('#scene .scnBlur');if(bl)bl.style.backgroundImage=`url("${u}")`;
+  st.insertAdjacentHTML('beforeend',`<div class="twBand">${TWB[k].n}</div>`);if(TWB[k].f===TW.floor&&TW.floor>1)setTimeout(()=>{try{toast(`${TWB[k].n}에 올라왔어요!`,1800)}catch(e){}},600)}}catch(e){}return st}}
+function twRoom(){const t=twSt(),O=[{k:'stairs',box:[30,8,70,54],hot:'stairs',stand:[50,58]},
+ {k:'keeper',src:RMI('탑_탑지기'),x:21,y:76,h:21,hot:'keeper',stand:[33,79],cls:'teacher'},
+ {k:'board',src:RMI('탑_기록판'),x:80,y:77,w:22,hot:'board',stand:[68,80],inner:`<span class="bdg" style="left:50%;top:47%;font-size:13px;line-height:1.25;color:#5b4a36;width:70%">🏆<br><b style="font-size:20px">${t.best||0}층</b></span>`}];
+ rmBase('tower','🗼 바른글 탑 1층',RMI('탑_로비','webp'),O,58);DC.onDo=twDo;
+ setTimeout(()=>{const m=$('#dcStage [data-k=keeper]');if(!m)return;if(!SV.twSeen){SV.twSeen=1;save();twTalk('웃음','어서 와요! 여기는 <b>바른글 탑</b>이에요.',null,()=>twTalk('웃음','뒤쪽 계단으로 올라가면 층마다 바르미가 기다려요. 모두 <b>같은 레벨</b>로 겨루니까 실력으로만 올라가요!',null,()=>twTalk('칭찬','10층마다 탑의 모습이 바뀌어요. 별빛 꼭대기까지 가 볼래요?')))}
+  else dcBub(m,t.best?`최고 기록 ${t.best}층! 오늘은 더 높이?`:'계단으로 올라가 봐요!',2400)},450)}
+function twDo(k){if(k==='exit')return dcLeave();const t=twSt();
+ if(k==='stairs'||k==='keeper'&&false){}
+ if(k==='stairs')return twTalk('웃음',`위층으로 올라갈까요?<br><span style="font-size:14px">모두 <b>레벨 ${+CFG.towerLv||15}</b>로 겨뤄요. 체력은 층마다 조금씩만 회복돼요.<br>5층마다 🪙 ${+CFG.towerCoin||0}개 (오늘 ${+CFG.towerCap||30}층까지)</span>`,[['🗼 1층부터 오르기',()=>{dcClear();towerStart()}],['나중에',()=>{},1]]);
+ if(k==='keeper')return twTalk(t.best>=10?'칭찬':'웃음',t.best?`지금까지 <b>${t.best}층</b>까지 올랐어요. ${t.best>=40?'별빛 꼭대기까지 오르다니 대단해요!':`다음 모습은 <b>${TWB[Math.min(4,twBand(t.best)+1)].n}</b>(${TWB[Math.min(4,twBand(t.best)+1)].f}층)이에요.`}`:'아직 한 번도 안 올라갔네요. 계단으로 가 볼까요?',
+  [['🗼 오르기',()=>twDo('stairs')],['❓ 탑이 뭐예요?',()=>twTalk('웃음','층마다 바르미 한 마리와 겨뤄요. 5층마다 탑지기 바르미가 나와요. 지면 처음부터 다시 올라가지만, 최고 기록은 남아요!',null,()=>twDo('keeper'))],['👋 괜찮아요',()=>{},1]]);
+ if(k==='board'){sfx('record');const st=$('#dcStage');st.querySelectorAll('.dcBoard').forEach(x=>x.remove());const b=document.createElement('div');b.className='dcBoard';
+  b.innerHTML=`<div style="font-size:19px;color:#8a5a1c">📜 탑 기록판</div><div style="font-size:17px;margin:4px 0">🏆 내 최고 기록: <b>${t.best||0}층</b></div>
+  ${TWB.map(x=>`<div class="row"><div style="font-size:22px;width:30px">${(t.best||0)>=x.f?'✅':'🔒'}</div><div style="flex:1">${x.n} <span class="small">${x.f}층부터</span></div></div>`).join('')}
+  <div class="small" style="margin-top:6px">오늘 보상: 5층마다 🪙 ${+CFG.towerCoin||0}개 · 오늘 ${t.rw||0}층까지 받았어요</div><button class="btn sm" style="margin-top:8px">닫기</button>`;
+  st.appendChild(b);DC.talking=true;b.querySelector('button').onclick=ev=>{ev.stopPropagation();b.remove();DC.talking=false}}}
+/* 탑 도전이 끝나면 탑 1층으로 돌아와요 */
+{const _te=towerEnd;towerEnd=function(why){const inT=DC.inside&&DC.kind==='tower';const r=_te.apply(this,arguments);
+ if(inT)try{const bs=[...document.querySelectorAll('#ov .pvres button')];if(bs[0]){bs[0].textContent='🗼 탑 1층으로';bs[0].onclick=()=>{ovOff();rmBack(twRoom)}}if(bs[1])bs[1].onclick=()=>{ovOff();rmBack(twRoom);setTimeout(()=>{dcClear();towerStart()},300)}}catch(e){}return r}}
 
 </script>
 </body></html>
