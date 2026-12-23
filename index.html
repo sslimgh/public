@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-23-2';
+var APP_BUILD = '2026-12-23-3';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -1706,10 +1706,10 @@ function buildGround(){const th=thm(),[gn,pn]=HTEX[th],wn=th==='cave'?'w_cave':'
  for(let y=0;y<MH;y++)for(let x=0;x<MW;x++){const t=tile(x,y);
   if(t==='F'){const s=S*(1.05+((x*7+y*3)%3)*.08);g.drawImage(hi('meadow'),x*S+S/2-s/2,y*S+S/2-s*.42,s,s*hi('meadow').naturalHeight/hi('meadow').naturalWidth)}
   if(t==='Y'){g.drawImage(hi('lily'),x*S+S*.12,y*S+S*.2,S*.76,S*.76*hi('lily').naturalHeight/hi('lily').naturalWidth)}
-  if(t==='='){const v=':=SK'.includes(tile(x,y-1))||':=SK'.includes(tile(x,y+1));const b=hi(v?'bridge_v':'bridge_h');if(b.complete){const w=S*1.15,h=w*b.naturalHeight/b.naturalWidth;g.drawImage(b,x*S+S/2-w/2,y*S+S/2-h/2,w,h)}}}
+  if(t==='='&&tile(x-1,y)!=='='&&tile(x,y-1)!=='='){let bw=1,bh=1;while(tile(x+bw,y)==='=')bw++;while(tile(x,y+bh)==='=')bh++;const v=':SK.'.includes(tile(x,y-1))||':SK.'.includes(tile(x,y+bh))||bh>bw;const b=hi(v?'bridge_v':'bridge_h');if(b.complete){if(v)g.drawImage(b,x*S-S*.18,y*S-S*.45,bw*S+S*.36,bh*S+S*.9);else g.drawImage(b,x*S-S*.45,y*S-S*.35,bw*S+S*.9,bh*S+S*.6)}}}
  return c}
 const GCH={};let GCK='';
-function handGround(CX,CY,W,H){const key=areaId()+'|'+MW+'x'+MH;if(GND.key!==key||!GND.c){const c=buildGround();if(!c)return false;GND={key,c}}
+function handGround(CX,CY,W,H){const key=areaId()+'|'+MW+'x'+MH;if(GND.key!==key||!GND.c){if(!hready(['meadow','lily','bridge_v','bridge_h']))return false;const c=buildGround();if(!c)return false;GND={key,c}}
  /* 화면 크기(칸 크기)에 맞춘 조각을 6줄씩 만들어 두고 그대로 붙여요 (매 장면 확대하지 않아서 빨라요) */
  const ck=key+'|'+TS;if(GCK!==ck){for(const k in GCH)delete GCH[k];GCK=ck}
  const R=6,k=GND.c.width/MW/TS,r0=Math.max(0,Math.floor(CY/TS/R)),r1=Math.min(Math.ceil(MH/R)-1,Math.floor((CY+H)/TS/R));
@@ -1733,11 +1733,12 @@ function hpick(n){const th=thm();
  if(/^h_(\w+)_f$/.test(n))return ['hf_'+n.slice(2,-2),.95,1];
  return M[n]||null}
 function handProp(n,x,y,w,h,al,now){const p=hpick(n);if(!p)return false;const i=hi(p[0]);if(!i.complete||!i.naturalWidth)return false;
- let ww=TS*p[1],hh=ww*i.naturalHeight/i.naturalWidth;if(p[2]){hh=TS*1.55;ww=hh*i.naturalWidth/i.naturalHeight}
+ let ww=TS*p[1],hh=ww*i.naturalHeight/i.naturalWidth;if(p[2]){hh=TS*(/^npc_/.test(p[0])?1.6:1.55);ww=hh*i.naturalWidth/i.naturalHeight}
  if(/^bld_/.test(n)){ww=Math.min(ww,TS*w*1.02);hh=ww*i.naturalHeight/i.naturalWidth;const mh=TS*(n==='bld_lab'?h-1.12:n==='bld_tower'?h+2.2:h+.08);if(hh>mh){hh=mh;ww=hh*i.naturalWidth/i.naturalHeight}}
  const bx=x*TS+TS/2,by=y*TS+TS+TS*.06;cx.imageSmoothingEnabled=true;cx.imageSmoothingQuality='high';if(al!=null)cx.globalAlpha=al;
  /* 주인공이 나무·건물 뒤에 서면 앞의 그림을 반쯤 비춰서 주인공이 보이게 */
- {const P=window.HPOS;if(P&&hh>TS*1.2&&p[0]!=='tallgrass'&&y>P.ry-.01&&bx+ww/2>P.x-TS*.3&&bx-ww/2<P.x+TS*.3&&by-hh<P.bot&&by>P.top)cx.globalAlpha=(al!=null?al:1)*.5}
+ {const P=window.HPOS;if(P&&hh>TS*1.2&&p[0]!=='tallgrass'&&y>P.ry-.01&&bx+ww/2>P.x-TS*.3&&bx-ww/2<P.x+TS*.3&&by-hh<P.bot&&by>P.top)cx.globalAlpha=(al!=null?al:1)*.5;
+ if(P&&!/^(bld_|h_)/.test(n)&&!/^npc_/.test(p[0])&&Math.abs(bx-P.x)<Math.max(ww*.45,TS*.55)&&Math.abs(y-P.ry)<.75)cx.globalAlpha=(al!=null?al:1)*.45}
  const sc=hscaled(p[0],ww,hh)||i;
  if(p[0]==='tallgrass'){const sk=Math.sin(now/600+x*1.7+y)*.06;cx.save();cx.translate(bx,by);cx.transform(1,0,sk,1,0,0);cx.drawImage(sc,-ww/2,-hh,ww,hh);cx.restore()}
  else cx.drawImage(sc,Math.round(bx-ww/2),Math.round(by-hh));
@@ -3402,14 +3403,16 @@ function forestClueShow(){setTimeout(()=>{ov(`<div class="card" style="text-alig
  <div class="small" style="margin-top:6px">지금 도감 ${caughtN()} / ${CFG.legendNeed}</div><button class="btn" onclick="ovOff();busy=false">좋아요!</button></div>`);sfx('title')},300)}
 
 /* ===== 소리: 효과음·발소리·바르미 목소리(내장) + 배경음악·장소 소리(bgm 폴더, 필요할 때만 받기) ===== */
-Object.assign(CFG_DEF,{bgmOn:true,bgmVol:50,sfxVol:50,stepSnd:true,ambOn:true,voiceOn:true});
-for(const k of['bgmOn','bgmVol','sfxVol','stepSnd','ambOn','voiceOn'])if(CFG[k]===undefined)CFG[k]=CFG_DEF[k];
+Object.assign(CFG_DEF,{bgmOn:true,bgmVol:50,sfxVol:50,stepSnd:true,stepVol:35,stepEvery:2,ambOn:true,voiceOn:true});
+for(const k of['bgmOn','bgmVol','sfxVol','stepSnd','stepVol','stepEvery','ambOn','voiceOn'])if(CFG[k]===undefined)CFG[k]=CFG_DEF[k];
 CFG_INFO.push(['bgmOn','배경음악','b','지역마다 다른 음악이 흘러요. 학교에서 시끄러우면 꺼 두세요. (효과음은 「효과음」 설정으로 따로 켜고 꺼요)'],
  ['ambOn','장소 주변 소리','b','숲의 새소리, 사막 바람처럼 장소마다 아주 작은 소리가 깔려요.'],
  ['voiceOn','바르미 목소리','b','바르미를 만나거나 잡을 때 바르미마다 다른 울음소리가 나요.'],
  ['bgmVol','배경음악 크기','n','처음 크기예요. 학생이 설정에서 자기 크기로 바꿀 수 있어요.',0,100],
  ['sfxVol','효과음 크기','n','처음 크기예요. 학생이 설정에서 자기 크기로 바꿀 수 있어요.',0,100],
- ['stepSnd','발소리','b','걸을 때 땅에 따라 작은 발소리가 나요.']);
+ ['stepSnd','발소리','b','걸을 때 땅에 따라 작은 발소리가 나요.'],
+ ['stepVol','발소리 크기','n','처음 크기예요(효과음 크기에 곱해져요). 학생이 설정에서 자기 크기로 바꿀 수 있어요.',0,100],
+ ['stepEvery','발소리 간격','n','몇 걸음마다 한 번 소리를 낼지 정해요. 1이면 걸음마다, 2이면 두 걸음에 한 번.',1,4]);
 /* 소리마다 크기는 만들 때 고르게 맞춰 두었어요. 여기 숫자는 상황에 맞춘 작은 조정만 해요. */
 const SND={buf:{},ld:null,gain:{click:.7,s_grass:.275,s_stone:.25,s_sand:.275,s_wood:.275},
  alias:{pop:['click',1.25],select:['click',1.1],bonk:['hit',1.15],wobble:['shake',1],streak:['title',1],step1:['s_grass',1],step2:['s_grass',1.05],open:null,close:null}};
@@ -3464,7 +3467,8 @@ setInterval(()=>{try{bgmSync()}catch(e){}},700);
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,.btn,.pgcard,.mgrid>*');if(b&&!b.disabled&&!/petDo\(/.test(b.getAttribute('onclick')||''))sfx('click')},true);
 /* 발소리: 밟는 땅에 따라 */
 function stepKind(){try{const id=areaId(),r=regKey(id);if(['library','school','post','tower'].includes(id))return 's_wood';if(r==='desert')return 's_sand';if(r==='town'||r==='castle'||id==='cave')return 's_stone';return 's_grass'}catch(e){return 's_grass'}}
-{const _st=step;let sp=0;step=function(){const r=_st.apply(this,arguments);try{if(CFG.stepSnd&&!busy){sp^=1;sfx(stepKind(),{rate:(sp?.96:1.04)+Math.random()*.06})}}catch(e){}return r}}
+{const _st=step;let sp=0,sc=0;step=function(){const r=_st.apply(this,arguments);try{if(CFG.stepSnd&&!busy&&(++sc)%Math.max(1,+CFG.stepEvery||1)===0){sp^=1;const v=stepVolNow();if(v>0)sfx(stepKind(),{rate:(sp?.96:1.04)+Math.random()*.06,v})}}catch(e){}return r}}
+function stepVolNow(){const v=SV&&SV.set&&SV.set.stepV!=null?SV.set.stepV:(CFG.stepVol!=null?CFG.stepVol:35);return Math.max(0,Math.min(100,+v||0))/100}
 /* 게임 곳곳에 소리 붙이기 */
 {const _en=encounter;encounter=function(m){try{sfx('encounter')}catch(e){}return _en.apply(this,arguments)}}
 {const _sb=startBattle;startBattle=function(o){const r=_sb.apply(this,arguments);try{if(o.boss)sfx('boss');else if(o.rival)sfx('rival');setTimeout(()=>{if(typeof B!=='undefined'&&B)voice(B.sp,B.stage)},o.boss?1300:650)}catch(e){}return r}}
@@ -3485,7 +3489,8 @@ function stepKind(){try{const id=areaId(),r=regKey(id);if(['library','school','p
 {const _mc=muteCard;muteCard=function(){const base=_mc.apply(this,arguments);if(!CFG.sound&&!CFG.bgmOn)return base;const bv=Math.round(bgmVolNow()*100),sv=Math.round(sfxVolNow()*100);
  return base+`<div class="card"><div style="font-size:17px;margin-bottom:4px">🔊 내 소리 크기</div>
  ${CFG.bgmOn?`<label class="sndrow">🎵 음악 <input type="range" min="0" max="100" step="5" value="${bv}" oninput="SV.set.bgmV=+this.value;bgmVolApply();this.nextElementSibling.textContent=this.value" onchange="save()"><b>${bv}</b></label>`:''}
- ${CFG.sound?`<label class="sndrow">🔔 효과음 <input type="range" min="0" max="100" step="5" value="${sv}" oninput="SV.set.sfxV=+this.value;this.nextElementSibling.textContent=this.value" onchange="save();sfx('ok')"><b>${sv}</b></label>`:''}</div>`}}
+ ${CFG.sound?`<label class="sndrow">🔔 효과음 <input type="range" min="0" max="100" step="5" value="${sv}" oninput="SV.set.sfxV=+this.value;this.nextElementSibling.textContent=this.value" onchange="save();sfx('ok')"><b>${sv}</b></label>`:''}
+ ${CFG.sound&&CFG.stepSnd?`<label class="sndrow">👟 발소리 <input type="range" min="0" max="100" step="5" value="${Math.round(stepVolNow()*100)}" oninput="SV.set.stepV=+this.value;this.nextElementSibling.textContent=this.value" onchange="save();sfx(stepKind(),{v:stepVolNow()})"><b>${Math.round(stepVolNow()*100)}</b></label>`:''}</div>`}}
 
 /* 내 소리 크기: 한 번 모두 중간(50)으로 맞춰요 */
 {const _l=enterMap;enterMap=function(){try{if(SV&&SV.set&&!SV.set.vol50){SV.set.bgmV=50;SV.set.sfxV=50;SV.set.vol50=1;save()}}catch(e){}return _l.apply(this,arguments)}}
@@ -5717,5 +5722,20 @@ function twDo(k){if(k==='exit')return dcLeave();const t=twSt();
 {const _te=towerEnd;towerEnd=function(why){const inT=DC.inside&&DC.kind==='tower';const r=_te.apply(this,arguments);
  if(inT)try{const bs=[...document.querySelectorAll('#ov .pvres button')];if(bs[0]){bs[0].textContent='🗼 탑 1층으로';bs[0].onclick=()=>{ovOff();rmBack(twRoom)}}if(bs[1])bs[1].onclick=()=>{ovOff();rmBack(twRoom);setTimeout(()=>{dcClear();towerStart()},300)}}catch(e){}return r}}
 
+</script>
+
+<script>
+/* 2026-12-23-3: 꽃·덤불·돌 같은 작은 소품은 지나갈 수 있어요(지나갈 때 살짝 투명해져요). 큰 것(나무 울타리·우물·건물·물)만 막아요 */
+{const SOLID=new Set(['well','sign','treehouse','well_d','oasis','pyramid','dune','camel','fountain_c','shelf_c','throne_c','armor_c']);
+ const _ps=passable;passable=function(x,y){if(x<0||y<0||x>=MW||y>=MH)return false;if(npcAt(x,y))return false;
+  const t=tile(x,y);if('BQRULN'.includes(t)&&!(A_().exits||[]).some(e=>e.x===x&&e.y===y&&gateLocked(e)))return true;
+  const d=(A_().deco||[]).find(d=>d[0]===x&&d[1]===y&&d[3]);if(d&&HAND&&!SOLID.has(String(d[2]).split(':')[1])){const g=A_().deco;A_().deco=g.filter(q=>q!==d);try{return _ps(x,y)}finally{A_().deco=g}}
+  return _ps(x,y)}}
+/* 문 앞에서 위로 걸어 들어가면 바로 건물 안으로 들어가요 (살펴보기를 누르지 않아도 돼요) */
+{const doorAt=(x,y)=>(A_().bld||[]).findIndex(b=>b.door&&b.door[0]===x&&b.door[1]===y);
+ const _st=step;step=function(){const o=[M.px,M.py],hadP=!!pending;const r=_st.apply(this,arguments);try{if(!hadP&&!busy&&!path.length&&M.py===o[1]-1&&M.px===o[0]){const i=doorAt(M.px,M.py);if(i>=0){pending=null;setTimeout(()=>{if(!busy&&scrNow()==='mapS')bldGo(i)},120)}}}catch(e){}return r};
+ const _hs=holdStep;holdStep=function(){try{if(HOLD&&!busy&&M&&HOLD[1]<0){const i=doorAt(M.px,M.py);if(i>=0&&bldAt(M.px,M.py-1)){face='_b';bldGo(i);return}}}catch(e){}return _hs.apply(this,arguments)}}
+/* 그림 파일을 미리 불러 둬요 */
+setTimeout(()=>{try{for(const k in (window.ASSETS||{}))if(/^H_/.test(k)&&!/^data:/.test(ASSETS[k]))hi(k.slice(2))}catch(e){}},300);
 </script>
 </body></html>
