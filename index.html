@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-26';
+var APP_BUILD = '2026-12-26-2';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -1514,7 +1514,7 @@ AREAS.hill.theme=(x,y)=>({tree:'apple',tint:y<8?'rgba(255,170,210,.10)':'rgba(25
 AREAS.spring.theme=()=>({tree:'apple',tint:'rgba(200,180,255,.10)'});
 Object.assign(CFG_DEF,{gateBadges:2,swimStage:3,legendNeed:20,eggSteps:150});for(const k of['gateBadges','swimStage','legendNeed','eggSteps'])if(CFG[k]===undefined)CFG[k]=CFG_DEF[k];
 CFG_INFO.push(['gateBadges','고목 깊은숲에 들어가는 소대장 배지 수','n','0이면 처음부터 들어갈 수 있어요.',0,2],['swimStage','물 건너기에 필요한 넘실몬 단계','n','넘실몬이 이 단계가 되면 물을 건너 무지개 샘에 갈 수 있어요.',1,3],
- ['legendNeed','전설 정음새를 만나는 데 필요한 도감 수','n','받침 숲에서 데려온 바르미 수예요.',1,24],['eggSteps','알이 깨어나는 걸음 수','n','',20,1000]);
+ ['legendNeed','전설 정음새를 만나는 데 필요한 도감 수','n','받침 숲에서 데려온 바르미 수예요.',1,24],['eggSteps','알이 깨어나는 걸음 수','n','길에서 얻은 알과 할머니의 알이 깨어나는 데 필요한 걸음이에요.',20,1000]);
 const FOREST_SP=['f1','f2','f3','f4','f5','f6','f7','f8','n1','n2','n3','n4','n5','n6','n7','n8','n9','n10','n11','n12','n13','n14','n15','n16','n17'];
 const caughtN=()=>FOREST_SP.filter(k=>(SV.dex[k]||{}).caught).length;
 function canSwim(){return SV.team.some(m=>m.sp==='f4'&&m.stage>=CFG.swimStage)}
@@ -1528,7 +1528,7 @@ function leaderTalk(tr){SV.subB=SV.subB||{};if(SV.subB[tr]){ov(`<div class="card
 function eggTalk(){const face=`<img class="rvimg" src="${IMG('h_npc_gran_f')}"><div class="rvn" style="color:#3a5a9a">알 할머니</div>`;
  if(!SV.egg){SV.egg={s:0,n:CFG.eggSteps};save();ov(`<div class="card rvc">${face}<div class="rvt">어서 오렴. 이 알을 가져가 보겠니?<br>함께 많이 걸으면 깨어난단다.</div><div style="font-size:48px">🥚</div><button class="btn" onclick="ovOff();busy=false">받을게요!</button></div>`);return}
  ov(`<div class="card rvc">${face}<div class="rvt">알이 꿈틀꿈틀하는구나. ${Math.max(0,SV.egg.n-SV.egg.s)}걸음만 더 걸어 보렴.</div><button class="btn" onclick="ovOff();busy=false">네!</button></div>`)}
-function eggStep(){if(!SV.egg)return;SV.egg.s++;if(SV.egg.s<SV.egg.n)return;const pool=['f1','f2','f3','n1','n2','n3','f4','n11','n5'];const sp=pool[Math.floor(Math.random()*pool.length)];
+function eggStep(){if(!SV.egg||!SV.egg.n)return;/* 알 할머니의 알만 여기서 세요 */SV.egg.s++;if(SV.egg.s<SV.egg.n)return;const pool=['f1','f2','f3','n1','n2','n3','f4','n11','n5'];const sp=pool[Math.floor(Math.random()*pool.length)];
  const m=mkMon(sp,3);SV.egg=null;SV.dex[sp]=SV.dex[sp]||{};SV.dex[sp].seen=1;SV.dex[sp].caught=1;if(SV.team.length<3)SV.team.push(m);else SV.box.push(m);save();busy=true;path=[];
  ov(`<div class="card evo"><div style="font-size:22px">🥚 알이 깨어났어요!</div><img class="big" src="${mImg(m)}"><div style="font-size:18px">${esc(SP[sp].n)}</div><button class="btn" onclick="ovOff();busy=false">반가워!</button></div>`)}
 /* 전설 */
@@ -3159,7 +3159,7 @@ function rmGo(a){ovOff();if(busy)return;const s=tSpot(a);goArea(a,s[0],s[1])}
 /* ===================== 2차: 놀이터 · 오늘의 이벤트 · 알 키우기 · 친해지기 ===================== */
 Object.assign(CFG_DEF,{pgOn:true,pgDaily:20,evOn:true,eggOn:true,eggSteps:150,frOn:true});
 for(const k of['pgOn','pgDaily','evOn','eggOn','eggSteps','frOn'])if(CFG[k]===undefined)CFG[k]=CFG_DEF[k];
-if(typeof CFG_INFO!=='undefined')CFG_INFO.push(['pgOn','놀이터 열기','b','두더지 잡기·바른길 달리기·틀리몬 막기'],['pgDaily','놀이터 하루 동전 한도','n','놀이터에서 하루에 받을 수 있는 동전',0,100],['evOn','오늘의 이벤트','b','날마다 바뀌는 작은 이벤트'],['eggOn','알 키우기','b','가끔 알을 얻고 걸으면 부화해요'],['eggSteps','알 부화 걸음 수','n','',50,500],['frOn','바르미와 친해지기','b','하트가 쌓이면 가끔 버텨 줘요']);
+if(typeof CFG_INFO!=='undefined')CFG_INFO.push(['pgOn','놀이터 열기','b','두더지 잡기·바른길 달리기·틀리몬 막기'],['pgDaily','놀이터 하루 동전 한도','n','놀이터에서 하루에 받을 수 있는 동전',0,100],['evOn','오늘의 이벤트','b','날마다 바뀌는 작은 이벤트'],['eggOn','알 키우기','b','가끔 알을 얻고 걸으면 부화해요'],['frOn','바르미와 친해지기','b','하트가 쌓이면 가끔 버텨 줘요']);
 const todayK=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate()};
 {const _pw=pageWrap;pageWrap=function(){pgStop();return _pw.apply(this,arguments)}}
 
@@ -3174,7 +3174,7 @@ function todayEv(){if(!CFG.evOn)return null;const d=new Date(),n=d.getFullYear()
 
 /* ---------- 알 키우기 ---------- */
 function eggTry(p){if(!CFG.eggOn||SV.egg)return;const e=todayEv();if(Math.random()<(e&&e[0]==='egg'?p*2.5:p)){SV.egg={s:0,need:CFG.eggSteps||150};save();setTimeout(()=>toast('🥚 알을 얻었어요! 걸어 다니면 깨어나요',3200),600)}}
-let EGG_LAST=-1;setInterval(()=>{if(!SV||!SV.egg||!M)return;if(EGG_LAST<0){EGG_LAST=M.steps;return}const d=M.steps-EGG_LAST;EGG_LAST=M.steps;if(d<=0||d>20)return;
+let EGG_LAST=-1;setInterval(()=>{if(!SV||!SV.egg||SV.egg.n||!M)return;if(EGG_LAST<0){EGG_LAST=M.steps;return}const d=M.steps-EGG_LAST;EGG_LAST=M.steps;if(d<=0||d>20)return;
  const g=SV.egg;const before=g.s;g.s+=d;if(before<g.need*.75&&g.s>=g.need*.75)toast('🥚 알이 꿈틀꿈틀 움직여요!');if(g.s>=g.need&&!busy)eggHatch()},700);
 function eggHatch(){const pool=((A_().pool||[]).filter(k=>SP[k]&&!SP[k].boss&&!isLegend(k)));const P=pool.length?pool:FOREST_SP.filter(k=>SP[k]&&!isLegend(k));
  const un=P.filter(k=>!(SV.dex[k]||{}).caught),sp=pick(un.length&&Math.random()<.7?un:P),m=mkMon(sp,1);if(Math.random()<.1)m.shiny=true;m.fr=20;SV.egg=null;
@@ -3230,7 +3230,7 @@ function guardTick(){const p=PGP,gap=Math.max(14,34-p.lv*4);if(p.tick%gap===0){c
 /* ---------- 메뉴·쉼터 연결 ---------- */
 {const _gm=gameMenu;gameMenu=function(){const r=_gm.apply(this,arguments);try{const g=$('#ov .mgrid');if(g){g.insertAdjacentHTML('afterbegin',`<button onclick="ovOff();FROM='map';pgHub()">🎮<b>놀이터</b></button><button onclick="ovOff();petScr()">💛<b>친해지기</b></button>`)}}catch(e){}return r}}
 {const _ss=shelterScr;shelterScr=function(){const r=_ss.apply(this,arguments);try{const g=$('#shelter .grid2'),e=todayEv();if(g){g.insertAdjacentHTML('afterbegin',`<button class="btn sm" onclick="FROM='shelter';pgHub()">🎮 놀이터</button><button class="btn w sm" onclick="petScr()">💛 친해지기</button>`);
-  g.insertAdjacentHTML('beforebegin',`${e?`<div class="evbar">📅 오늘의 이벤트 · ${e[1]}</div>`:''}${SV.egg?`<div class="evbar">${AI('egg','ei')} 알 ${Math.min(100,Math.round(SV.egg.s/SV.egg.need*100))}% · 걸으면 깨어나요</div>`:''}`)}}catch(e){}return r}}
+  g.insertAdjacentHTML('beforebegin',`${e?`<div class="evbar">📅 오늘의 이벤트 · ${e[1]}</div>`:''}${SV.egg?`<div class="evbar">${AI('egg','ei')} 알 ${Math.min(100,Math.round(SV.egg.s/(SV.egg.n||SV.egg.need||150)*100))}% · 걸으면 깨어나요</div>`:''}`)}}catch(e){}return r}}
 
 /* ===================== 지역 지도 (실제 모양 그대로) ===================== */
 const RM_COL={T:'#2f6b3a',P:'#2f6b3a',W:'#3d8fd6',Y:'#3d8fd6',X:'#d9c08a',D:'#d9b779',':':'#d9b779','=':'#a8743c',H:'#8a6a3a',B:'#b85c38',G:'#5fae45',F:'#f2a0c8',C:'#e8c050',K:'#c94a4a',S:'#b08850','.':'#9ccf6a',M:'#9ccf6a',R:'#c9b8a0',U:'#bfae96',L:'#7fb36a',N:'#a89878',A:'#cfc4a8',Q:'#b0a090',O:'#8fbf5a'};
@@ -3690,7 +3690,7 @@ function playEnd(quit){if(!P||P.done)return;if(P.key)document.removeEventListene
  <div class="pst">맞힌 문제 ${P.ok} · 최고 콤보 ${P.maxc}</div>${quit?'':`<div class="pcoin">🪙 동전 +${coin}${coin===0&&pgLeft()<=0?' <small>(오늘 받을 동전은 다 받았어요)</small>':''}</div>`}
  <div class="pboard" id="pBoard"><div class="pbh">🏅 순위표 <small>(이 기기 기록${PG[P.g].speed?' · '+SPD[P.s].n:''})</small></div>
  ${top.length?top.map((r,i)=>`<div class="pbr ${rank===i+1?'me':''}"><span>${i+1}</span><b>${esc(r.n)}</b><em>${r.s}점</em></div>`).join(''):'<div class="pbr">아직 기록이 없어요</div>'}</div>
- ${W.length?`<div class="pwr"><div class="pbh">📒 오늘 헷갈린 낱말</div>${W.map(q=>`<div class="pw"><span class="badw">${esc(q.b)}</span> → <b>${esc(q.a)}</b><div class="pwt">💡 ${esc(pgTip(q))}</div></div>`).join('')}</div>`:(quit?'':`<div class="pwr" style="text-align:center">🌟 이번 판은 하나도 안 틀렸어요!</div>`)}
+ ${W.length?`<div class="pwr"><div class="pbh">📒 오늘 헷갈린 낱말</div>${W.map(q=>`<div class="pw"><span class="badw">${esc(q.b)}</span> → <b>${esc(q.a)}</b><div class="pwt">💡 ${esc(pgTip(q))}</div></div>`).join('')}</div>`:(quit||!P.ok?'':`<div class="pwr" style="text-align:center">🌟 이번 판은 하나도 안 틀렸어요!</div>`)}
  ${CFG.pgBoard!==false?`<button class="btn w" style="width:100%;margin-bottom:8px" onclick="pgBoardScr('${P.g}')">🏆 반 기록 보기</button>`:''}<div class="row"><button class="btn w" onclick="playHub()">놀이터</button><button class="btn o" onclick="playStart('${P.g}','${P.s}')">다시 하기</button></div></div></div>`
 }
 
@@ -5911,13 +5911,13 @@ function pool(n,useNotes){const got=[],seen=new Set();const add=q=>{if(got.lengt
  if(useNotes)shuffle((SV.notes||[]).slice()).forEach(x=>add(QB.find(q=>q.id===x.q)));
  let c=QB.filter(q=>okQ(q)&&qOk(q));if(c.length<n)c=QB.filter(okQ);shuffle(c.slice()).forEach(add);return got}
 function start(kind){const v=V();const n=kind==='final'?CFG.vacFinalN:Math.max(1,CFG.vacQ-v.n);Z={kind,list:pool(n,kind==='final'),i:0,lock:0};busy=true;ask()}
-function ask(){if(Z.i>=Z.list.length)return done();const q=Z.list[Z.i];Z.ch=shuffle([q.a,q.b]);Z.lock=0;
+function ask(){if(!Z)return;if(Z.i>=Z.list.length)return done();const q=Z.list[Z.i];Z.ch=shuffle([q.a,q.b]);Z.lock=0;
  ov(`<div class="card rf vcard"><div class="small">${Z.kind==='final'?'🎓 4학년 마무리 도전':'⛄ 오늘의 방학 문제'} · ${Z.i+1} / ${Z.list.length}</div><div class="vbar"><b style="width:${Z.i/Z.list.length*100}%"></b></div>
  <div class="q" style="margin:10px 0">${esc(q.s).replace('___','<b style="color:#c05020">?</b>')}</div>
  <div class="rch">${Z.ch.map((c,j)=>`<button onclick="vacPick(${j})">${qv(q,c)}</button>`).join('')}</div>
  <button class="btn w sm" style="margin-top:10px" onclick="vacOpen()">그만하기</button></div>`)}
 window.vacPick=function(j){if(!Z||Z.lock)return;Z.lock=1;const q=Z.list[Z.i],ok=Z.ch[j]===q.a;record(q.rule,ok,true);save();sfx(ok?'ok':'ng');
- if(ok){Z.i++;setTimeout(ask,450);const b=document.querySelectorAll('.vcard .rch button')[j];if(b)b.style.background='#c8f0c8';return}
+ if(ok){Z.i++;const z=Z;setTimeout(()=>{if(Z===z)ask()},450);const b=document.querySelectorAll('.vcard .rch button')[j];if(b)b.style.background='#c8f0c8';return}
  ov(`<div class="card rf vcard"><div style="font-size:18px">다시 볼까요?</div><div class="q" style="margin:12px 0">${esc(q.s).replace('___',`<b style="color:#2e7d32">${qv(q,q.a)}</b>`)}</div><button class="btn" onclick="vacNext()">알았어요</button></div>`)};
 window.vacNext=function(){if(!Z)return;Z.i++;ask()};
 function done(){const k=Z.kind;Z=null;if(k==='final'){V().cert=today();save();sfx('ok');cert()}else vacOpen()}
