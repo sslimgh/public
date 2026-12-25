@@ -620,6 +620,7 @@ var BG_MERGE = (function () {
     var gone = isO(m.gone) ? m.gone : {}; m.gone = gone;
     var mm = mons(N, O, gone); m.team = mm.team; m.box = mm.box;
     m.notes = notes(a.notes, b.notes);
+    if (isO(a.vac) || isO(b.vac)) { var va = a.vac, vb = b.vac; if (!isO(va) || !isO(vb)) m.vac = cp(isO(va) ? va : vb); else if (va.s !== vb.s) m.vac = cp(va.s > vb.s ? va : vb); else { var nv = cp(isO(N.vac) ? N.vac : va); nv.st = Math.max(va.st || 0, vb.st || 0); nv.last = Math.max(va.last || 0, vb.last || 0); nv.cert = Math.max(va.cert || 0, vb.cert || 0); nv.d = Math.max(va.d || 0, vb.d || 0); nv.n = Math.max(va.d === nv.d ? va.n || 0 : 0, vb.d === nv.d ? vb.n || 0 : 0); m.vac = nv; } }
     if (isO(a.mast) && isO(b.mast)) { m.mast = cp(N.mast); }
     if (isO(a.maps) && isO(b.maps)) { m.maps = cp(O.maps); for (k in N.maps) m.maps[k] = cp(N.maps[k]); for (k in m.maps) if (O.maps[k] && N.maps[k] && O.maps[k].fog && N.maps[k].fog) { var fa = O.maps[k].fog, fb = N.maps[k].fog; if (fa.length === fb.length) m.maps[k].fog = fb.map(function (v, i) { return v || fa[i] ? 1 : 0; }); } }
     var la = a.lg || {}, lb = b.lg || {}; m.lg = {};

@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-25-3';
+var APP_BUILD = '2026-12-26';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -653,6 +653,7 @@ var BG_MERGE = (function () {
     var gone = isO(m.gone) ? m.gone : {}; m.gone = gone;
     var mm = mons(N, O, gone); m.team = mm.team; m.box = mm.box;
     m.notes = notes(a.notes, b.notes);
+    if (isO(a.vac) || isO(b.vac)) { var va = a.vac, vb = b.vac; if (!isO(va) || !isO(vb)) m.vac = cp(isO(va) ? va : vb); else if (va.s !== vb.s) m.vac = cp(va.s > vb.s ? va : vb); else { var nv = cp(isO(N.vac) ? N.vac : va); nv.st = Math.max(va.st || 0, vb.st || 0); nv.last = Math.max(va.last || 0, vb.last || 0); nv.cert = Math.max(va.cert || 0, vb.cert || 0); nv.d = Math.max(va.d || 0, vb.d || 0); nv.n = Math.max(va.d === nv.d ? va.n || 0 : 0, vb.d === nv.d ? vb.n || 0 : 0); m.vac = nv; } }
     if (isO(a.mast) && isO(b.mast)) { m.mast = cp(N.mast); }
     if (isO(a.maps) && isO(b.maps)) { m.maps = cp(O.maps); for (k in N.maps) m.maps[k] = cp(N.maps[k]); for (k in m.maps) if (O.maps[k] && N.maps[k] && O.maps[k].fog && N.maps[k].fog) { var fa = O.maps[k].fog, fb = N.maps[k].fog; if (fa.length === fb.length) m.maps[k].fog = fb.map(function (v, i) { return v || fa[i] ? 1 : 0; }); } }
     var la = a.lg || {}, lb = b.lg || {}; m.lg = {};
@@ -5880,4 +5881,91 @@ window.__fx={lv,busy:()=>!!raf,SIG};
 })();
 </script>
 <!-- /battle-fx -->
+<!-- vacation -->
+<style>#snowC{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;display:none}
+.vg{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:8px 0}.vg i{aspect-ratio:1;border-radius:50%;border:2px dashed #9ab6d4;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:19px;color:#7b93ac}
+.vg i.y{border:2px solid #2f6fb5;background:#e8f4ff}.vbar{height:12px;background:#e3ecf5;border-radius:8px;overflow:hidden;margin:5px 0}.vbar b{display:block;height:100%;background:#4aa3e8}
+.vcard{max-height:88vh;overflow:auto}.vcard img.vc{width:100%;border-radius:8px}</style>
+<script>/* 겨울방학: 눈 마을 · 방학 도장판 · 4학년 마무리 도전 */
+(function(){
+const D={vacOn:true,vacStart:20270107,vacEnd:20270301,vacPre:false,vacSnow:true,vacStamp:true,vacQ:10,vacCoin:30,vacFinal:true,vacFinalN:20};
+for(const k in D){CFG_DEF[k]=D[k];if(CFG[k]===undefined)CFG[k]=D[k]}
+CFG_INFO.push(['vacOn','⛄ 겨울방학 행사','b','방학 기간에 눈 마을, 방학 도장판, 마무리 도전이 열려요.'],
+ ['vacStart','방학 행사 시작 날짜','n','20270107처럼 여덟 자리로 적어요.',20260101,20991231],['vacEnd','방학 행사 끝 날짜','n','이 날까지 열려요.',20260101,20991231],
+ ['vacPre','방학 행사 지금 미리 보기','b','날짜와 상관없이 열어요. 확인한 뒤에는 꼭 꺼 주세요.'],
+ ['vacSnow','눈 마을과 눈 바르미','b','바른글 마을에 눈이 내리고 눈 바르미 3마리가 와요.'],
+ ['vacStamp','방학 도장판','b','하루에 정한 수만큼 문제를 풀면 도장 1개를 받아요.'],['vacQ','도장 1개에 필요한 문제 수','n','하루에 이만큼 풀면 도장을 받아요.',3,50],
+ ['vacCoin','도장 선물 동전','n','도장 5·10·15·20개가 될 때 받는 동전이에요.',0,200],
+ ['vacFinal','4학년 마무리 도전','b','틀렸던 문제부터 다시 풀고 수료증을 받아요.'],['vacFinalN','마무리 도전 문제 수','n','한 번에 푸는 문제 수예요.',5,40]);
+const on=()=>!!(SV&&CFG.vacOn&&(CFG.vacPre||(today()>=CFG.vacStart&&today()<=CFG.vacEnd)));
+function V(){let v=SV.vac;if(!v||v.s!==CFG.vacStart)v=SV.vac={s:CFG.vacStart,d:0,n:0,last:0,st:0,cert:0};if(v.d!==today()){v.d=today();v.n=0}return v}
+const rec0=record;record=function(rule,ok,first){rec0.apply(this,arguments);try{
+ if(!first||!on()||!CFG.vacStamp)return;const v=V();v.n++;
+ if(v.n>=CFG.vacQ&&v.last!==today()){v.last=today();v.st++;const gift=v.st<=20&&v.st%5===0&&CFG.vacCoin>0;if(gift)earn(CFG.vacCoin);save();
+  setTimeout(()=>{toast(gift?`⛄ 도장 ${v.st}개! 선물로 동전 ${CFG.vacCoin}개`:`⛄ 오늘의 방학 도장을 받았어요! (${v.st}개)`,2600);sfx('ok')},1200)}}catch(e){}};
+
+/* 문제 풀기 (도장 채우기 · 마무리 도전) */
+let Z=null;
+const okQ=q=>q&&q.a&&q.b&&q.s&&!qHid(q);
+function pool(n,useNotes){const got=[],seen=new Set();const add=q=>{if(got.length<n&&okQ(q)&&!seen.has(q.id)){seen.add(q.id);got.push(q)}};
+ if(useNotes)shuffle((SV.notes||[]).slice()).forEach(x=>add(QB.find(q=>q.id===x.q)));
+ let c=QB.filter(q=>okQ(q)&&qOk(q));if(c.length<n)c=QB.filter(okQ);shuffle(c.slice()).forEach(add);return got}
+function start(kind){const v=V();const n=kind==='final'?CFG.vacFinalN:Math.max(1,CFG.vacQ-v.n);Z={kind,list:pool(n,kind==='final'),i:0,lock:0};busy=true;ask()}
+function ask(){if(Z.i>=Z.list.length)return done();const q=Z.list[Z.i];Z.ch=shuffle([q.a,q.b]);Z.lock=0;
+ ov(`<div class="card rf vcard"><div class="small">${Z.kind==='final'?'🎓 4학년 마무리 도전':'⛄ 오늘의 방학 문제'} · ${Z.i+1} / ${Z.list.length}</div><div class="vbar"><b style="width:${Z.i/Z.list.length*100}%"></b></div>
+ <div class="q" style="margin:10px 0">${esc(q.s).replace('___','<b style="color:#c05020">?</b>')}</div>
+ <div class="rch">${Z.ch.map((c,j)=>`<button onclick="vacPick(${j})">${qv(q,c)}</button>`).join('')}</div>
+ <button class="btn w sm" style="margin-top:10px" onclick="vacOpen()">그만하기</button></div>`)}
+window.vacPick=function(j){if(!Z||Z.lock)return;Z.lock=1;const q=Z.list[Z.i],ok=Z.ch[j]===q.a;record(q.rule,ok,true);save();sfx(ok?'ok':'ng');
+ if(ok){Z.i++;setTimeout(ask,450);const b=document.querySelectorAll('.vcard .rch button')[j];if(b)b.style.background='#c8f0c8';return}
+ ov(`<div class="card rf vcard"><div style="font-size:18px">다시 볼까요?</div><div class="q" style="margin:12px 0">${esc(q.s).replace('___',`<b style="color:#2e7d32">${qv(q,q.a)}</b>`)}</div><button class="btn" onclick="vacNext()">알았어요</button></div>`)};
+window.vacNext=function(){if(!Z)return;Z.i++;ask()};
+function done(){const k=Z.kind;Z=null;if(k==='final'){V().cert=today();save();sfx('ok');cert()}else vacOpen()}
+
+/* 수료증 */
+const IM=new Image();IM.src='a/npc_snow1.webp';
+function who(){const u=typeof USER!=='undefined'&&USER;return (u&&u.name)||(typeof nick==='function'?nick():'탐험가')}
+function cert(){const c=document.createElement('canvas');c.width=600;c.height=820;const g=c.getContext('2d');
+ g.fillStyle='#fffdf5';g.fillRect(0,0,600,820);g.strokeStyle='#c99a2e';g.lineWidth=14;g.strokeRect(20,20,560,780);g.lineWidth=3;g.strokeRect(40,40,520,740);
+ g.textAlign='center';g.fillStyle='#23374d';const t=(s,y,px,b)=>{g.font=`${b?'bold ':''}${px}px sans-serif`;g.fillText(s,300,y,490)};
+ t('수 료 증',150,62,1);t(who(),250,42,1);t('위 어린이는 4학년 맞춤법 마무리 도전을',330,27);t('끝까지 해냈으므로 이 증서를 드립니다.',372,27);
+ if(IM.complete&&IM.naturalWidth){const h=190,w=h*IM.naturalWidth/IM.naturalHeight;g.drawImage(IM,300-w/2,420,w,h)}
+ const d=String(V().cert);t(`${d.slice(0,4)}년 ${+d.slice(4,6)}월 ${+d.slice(6)}일`,680,30);t('바른글 원정대',735,34,1);
+ let u='';try{u=c.toDataURL('image/png')}catch(e){}
+ ov(`<div class="card vcard"><img class="vc" src="${u}"><a class="btn" style="display:block;text-decoration:none;margin-top:8px" download="수료증.png" href="${u}">📥 그림으로 저장</a><button class="btn w sm" style="margin-top:6px" onclick="vacOpen()">닫기</button></div>`)}
+window.vacCert=cert;
+
+window.vacOpen=function(){if(!on()){ovOff();busy=false;return}Z=null;busy=true;const v=V();const got=v.last===today(),total=Math.max(20,Math.ceil(v.st/5)*5);
+ ov(`<div class="card vcard"><div style="font-size:21px">⛄ 겨울방학 원정</div>
+ ${CFG.vacStamp?`<div style="margin-top:8px">${got?'오늘 도장을 받았어요!':`오늘 푼 문제 <b>${Math.min(v.n,CFG.vacQ)} / ${CFG.vacQ}</b>`}<div class="vbar"><b style="width:${got?100:Math.min(100,v.n/CFG.vacQ*100)}%"></b></div></div>
+ <div>내 방학 도장 <b>${v.st}</b>개</div><div class="vg">${Array.from({length:total},(_,i)=>`<i class="${i<v.st?'y':''}">${(i+1)%5===0&&i<20?'🎁':i<v.st?'⛄':i+1}</i>`).join('')}</div>
+ ${got?'':'<button class="btn" onclick="vacStart()">⛄ 문제 풀고 도장 받기</button>'}`:''}
+ ${CFG.vacFinal?`<button class="btn g" style="margin-top:8px" onclick="vacFinalGo()">🎓 4학년 마무리 도전</button>${v.cert?'<button class="btn w sm" style="margin-top:6px" onclick="vacCert()">📜 내 수료증 보기</button>':''}`:''}
+ <button class="btn w sm" style="margin-top:8px" onclick="vacClose()">닫기</button></div>`)};
+window.vacStart=()=>start('day');window.vacFinalGo=()=>start('final');
+window.vacClose=()=>{ovOff();busy=false;if(document.querySelector('#shelter.on'))shelterScr()};
+
+/* 내 집 버튼 */
+const sh0=shelterScr;shelterScr=function(){sh0.apply(this,arguments);try{if(!on())return;const v=V();const h=$('#shelter'),b=document.createElement('button');
+ b.className='btn';b.id='vacBtn';b.style.cssText='background:#2f6fb5;color:#fff;margin:6px 0';b.textContent=`⛄ 겨울방학 원정 · 도장 ${v.st}개`;b.onclick=vacOpen;
+ const t=h.querySelector('.top');t?t.after(b):h.prepend(b)}catch(e){}};
+
+/* 눈 마을 */
+const SNOW=[{id:'snow1',x:10,y:9,n:'눈송이 바르미',say:'뽀드득! 방학에도 만나서 반가워!'},{id:'snow2',x:14,y:9,n:'목도리 바르미',say:'눈 내리는 날엔 맞춤법 놀이지!'},{id:'snow3',x:10,y:11,n:'털모자 바르미',say:'하루 한 번, 도장 찍으러 와!'}];
+SNOW.forEach((s,i)=>{s.h='npc_'+s.id;s.talk='snow';const u=`a/npc_${s.id}.webp`;if(window.ASSETS){ASSETS[s.h]=u;ASSETS['H_'+s.h]=u}});
+function place(){const a=AREAS.village,want=on()&&CFG.vacSnow,have=a.npc.some(n=>n.talk==='snow');
+ if(want&&!have){SNOW.forEach(s=>{a.npc.push(s);hi(s.h)})}else if(!want&&have)a.npc=a.npc.filter(n=>n.talk!=='snow')}
+const nt0=npcTalk;npcTalk=function(id){const s=SNOW.find(x=>x.id===id);if(!s)return nt0.apply(this,arguments);busy=true;sfx('ok');
+ ov(`<div class="card rvc" style="text-align:center"><img src="a/npc_${s.id}.webp" style="height:110px"><div style="font-size:18px">${s.n}</div><div class="rvt">${s.say}</div><button class="btn" onclick="vacOpen()">⛄ 방학 도장판 보기</button><button class="btn w sm" style="margin-top:6px" onclick="vacClose()">안녕!</button></div>`)};
+const c=document.createElement('canvas');c.id='snowC';$('#cv').after(c);const g=c.getContext('2d');let F=[],run=0;
+function fall(){if(!run)return;const W=c.width,H=c.height;g.clearRect(0,0,W,H);g.fillStyle='rgba(225,238,255,.16)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.strokeStyle='rgba(120,160,210,.6)';
+ for(const f of F){f.y+=f.s;f.x+=Math.sin(f.y/30)*.4;if(f.y>H)f.y=-4;g.beginPath();g.arc(f.x,f.y,f.r,0,7);g.fill();g.stroke()}requestAnimationFrame(fall)}
+setInterval(()=>{try{if(!SV)return;place();const want=on()&&CFG.vacSnow&&SV.area==='village'&&$('#mapS').classList.contains('on');
+ if(want&&(c.width!==c.clientWidth||c.height!==c.clientHeight||!run)){c.style.display='block';c.width=c.clientWidth||innerWidth;c.height=c.clientHeight||innerHeight;
+  F=Array.from({length:60},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1.2+Math.random()*2.4,s:.4+Math.random()}));if(!run){run=1;fall()}}
+ else if(!want&&run){run=0;c.style.display='none'}}catch(e){}},400);
+window.__vac={on,V,SNOW,pool};
+})();
+</script>
+<!-- /vacation -->
 </body></html>
