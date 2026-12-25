@@ -1,5 +1,5 @@
 /* 바른글 원정대 앱 — 크게 바뀌면 아래 번호를 올려요 (휴대폰이 새 버전을 받아요) */
-const CACHE='bareungeul-v2026-12-25-2';
+const CACHE='bareungeul-v2026-12-25-3';
 const ART='bareungeul-art'; /* 몬스터·배경 그림: 파일 이름에 버전이 있어 한 번 받으면 계속 써요 */
 const FILES=['./','./index.html','./manifest.webmanifest','./icon2-192.png','./icon2-512.png','./icon2-mask-512.png'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).catch(()=>{}))});
