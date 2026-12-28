@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-28';
+var APP_BUILD = '2026-12-28-2';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -2617,7 +2617,7 @@ function netBadge(){const t=!canSync()?'':NET.st==='saving'?'⏳ 저장 중':NET
 
 /* ---------- 첫 화면: 반 선택 → 번호·이름 → (비밀번호) ---------- */
 const _titleScr=titleScr;
-const AUTO=(()=>{try{const q=new URLSearchParams(location.search);return {u:q.get('u')||'',c:q.get('c')||''}}catch(e){return {u:'',c:''}}})();
+const AUTO=(()=>{try{const q=new URLSearchParams(location.search);return {u:q.get('u')||'',c:q.get('c')||'',g:q.get('g')||''}}catch(e){return {u:'',c:'',g:''}}})();
 /* ===== 시작 화면 (수학 대륙 RPG와 같은 모양): 이어하기 · 우리 반 · 번호와 이름 · 처음이면 주인공과 첫 바르미 · 모험 시작 · 손님 · 출처 =====
  * 선생님은 번호 0번으로 이름을 쓰면 비밀번호를 물어요 (수학 대륙과 같아요) */
 let LG={cls:'',needPw:false,err:''};
@@ -2635,6 +2635,7 @@ function lgRedraw(){const k=lgKeep();titleScr();if($('#inN')){$('#inN').value=k.
 titleScr=function(){
  if(!ONLINE){KEY='bgproto1';_titleScr();if(/github\.io$/.test(location.hostname))$('#title').insertAdjacentHTML('afterbegin','<div class="card small" style="color:#c0392b">⚠️ 선생님: index.html 맨 위 GAME_API 줄에 Apps Script 웹 앱 주소를 넣지 않아서, 지금은 저장이 안 되는 시험판으로 열렸어요.</div>');return}
  const u=ls.get('bg_user');if(!$('#title').classList.contains('on'))LG.needPw=false;
+ if(AUTO.g&&!AUTO.u&&!USER){AUTO.g='';guestGo();return}
  if(AUTO.u&&!USER&&!(u&&u.name===AUTO.u&&u.cls===AUTO.c)){loginName(AUTO.c,AUTO.u);return}
  const L=ls.get('bg_cls')||[];if(!LG.cls)LG.cls=(u&&u.cls)||(L.length===1?L[0]:'');
  const me=u&&u.name?u:null;const REC=lgRecent();if(!LG.heroSet&&REC[0]&&REC[0].hero&&HEROES.some(h=>h[0]===REC[0].hero))pickHero=REC[0].hero;
