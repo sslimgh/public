@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-30';
+var APP_BUILD = '2026-12-30-2';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -641,7 +641,7 @@ var BG_MERGE = (function () {
     var L = Object.keys(by).map(function (k) { return by[k]; }); L.sort(function (x, y) { return (x.day || 0) - (y.day || 0); });
     return L.slice(-60);
   }
-  var UNIONO = { dex: 1, ach: 1, quests: 1, subB: 1, gone: 1, gIn: 1, tIn: 1, tOut: 1, tBack: 1, log: 1, rival: 1, stamp: 1, days: 1, tests: 1 };
+  var UNIONO = { dex: 1, ach: 1, quests: 1, subB: 1, gone: 1, gIn: 1, tIn: 1, tOut: 1, tBack: 1, log: 1, rival: 1, stamp: 1, days: 1, tests: 1, tm: 1 };
   var MAXN = { badges: 1, steps: 1, rs: 1 };
   function merge(a, b) {
     if (!isO(a) || a.reset) return cp(b); if (!isO(b) || b.reset) return cp(a);
@@ -2550,7 +2550,7 @@ function battleBgKey(){const R=typeof regOfArea==='function'?regOfArea(areaId())
  return IMG('bg3d')?'bg3d':'bg_forest'}
 
 /* ===================== 바른글 원정대 완전판: 반 입장 · 서버 저장 · 순위 · 게시판 · 선물 · 교환 · 선생님 화면 ===================== */
-const APPV='1.4';
+const APPV='1.4.1';
 const ONLINE=typeof GAME_API==='string'&&/^https?:\/\//.test(GAME_API)&&GAME_API.indexOf('여기에')<0;
 let USER=null;               // {cls,name,pw} 또는 {cls,name,tk,teacher:true,main}
 let PEND_ST=null;            // 서버에서 합쳐 돌려준 기록 (쉼터에서 받아들여요)
@@ -5992,6 +5992,14 @@ window.bgPrintOne=name=>{rpc('adminStudent',[USER.tk,name]).then(r=>{if(!r||r.no
  printHtml(name+' 바른글 원정대 기록',`<p>푼 문제 ${n}개 · 맞힌 문제 ${ok}개 · 정답률 ${n?Math.round(ok/n*100):0}% · 데려온 바르미 ${Object.keys(r.dex||{}).filter(k=>r.dex[k].caught&&k!=='k0').length}마리 · 배지 ${Object.keys(r.subB||{}).length}개</p><h2>규칙별 최근 정답</h2>${R.length?`<table><tr><th>맞춤법 규칙</th><th>최근 푼 문제</th><th>맞힌 문제</th><th>정답률</th></tr>${R.map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1]}</td><td>${x[2]}</td><td>${Math.round(x[2]/x[1]*100)}%</td></tr>`).join('')}</table>`:'<p>아직 없어요.</p>'}<h2>다시 볼 문장</h2>${N.length?`<ul>${N.map(x=>`<li>${esc(qText(x.q))}${x.st===1?' (고침)':''}</li>`).join('')}</ul>`:'<p>없어요.</p>'}`)}).catch(()=>toast('불러오지 못했어요'))};
 const s1=tStudent;tStudent=function(name){const r=s1.apply(this,arguments);let n=0;const t=setInterval(()=>{const c=document.querySelector('#ov .card');if(c&&c.textContent.includes(name)&&c.querySelector('.dexh')){clearInterval(t);if(!c.querySelector('.bgp1')){const b=document.createElement('button');b.className='btn w sm bgp1';b.textContent='🖨️ 이 학생 기록 인쇄';b.onclick=()=>bgPrintOne(name);c.querySelector('.dexh').before(b)}}else if(++n>60)clearInterval(t)},150);return r};
 })();
+</script>
+<script>
+/* ⏱ 날마다 접속 시간: 화면을 보고 있고 2분 안에 누르거나 움직였을 때만 15초씩 더해요 (입구 「겨울방학」 탭에 보여요)
+   SV.tm = { 20270107: 초 } · 최근 130일. 손님과 선생님은 세지 않아요. 서버에는 3분에 한 번쯤, 그리고 화면을 닫을 때 저장해요 */
+(function(){let act=Date.now(),n=0;['pointerdown','keydown','touchstart'].forEach(e=>document.addEventListener(e,()=>{act=Date.now()},{capture:true,passive:true}));
+setInterval(()=>{try{if(!SV||!USER||USER.guest||USER.teacher||/^0번 /.test(USER.name||''))return;if(document.visibilityState!=='visible'||Date.now()-act>120000)return;
+ if(!SV.tm||typeof SV.tm!=='object')SV.tm={};const d=today();if(!SV.tm[d]){const k=Object.keys(SV.tm).sort();while(k.length>=130)delete SV.tm[k.shift()]}
+ SV.tm[d]=(SV.tm[d]||0)+15;if(++n%12===0)save()}catch(e){}},15000)})();
 </script>
 <script>
 /* 입구로 가는 버튼: 시작 화면(이름 고르는 화면)에서만 왼쪽 위에 보여요 */
