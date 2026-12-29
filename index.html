@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-28-2';
+var APP_BUILD = '2026-12-29';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -878,7 +878,7 @@ function noteScr(){
  ${SV.notes.length?SV.notes.slice().reverse().map(n=>{const q=QB.find(x=>x.id===n.q);const st=n.st===2?'<span class="st st3">완전 극복</span>':n.st===1?(d>=n.day+3?'<span class="st st2">다시 확인할 때</span>':'<span class="st st2">극복</span>'):(d>n.day?'<span class="st st1">숲에 나와요</span>':'<span class="st st0">내일 나와요</span>');return `<div class="card"><div style="font-size:18px"><span class="wr">${qv(q,q.b)}</span> → <b style="color:#2e7d32">${qv(q,q.a)}</b> ${st}</div><div class="small">${esc(RULES[q.rule])}</div></div>`}).join(''):'<div class="card small">아직 틀린 문제가 없어요.</div>'}`);
 }
 function setScr(){
- pageWrap('⚙️ 설정',`<div class="card"><a class="btn w sm" href="https://sslimgh.github.io/4/hub/" style="display:block;text-align:center;text-decoration:none">🏠 입구로 가기</a></div>${typeof nickCard==='function'?nickCard():''}${muteCard()}<div class="card"><button class="btn sm" onclick="teacherGate()">👩‍🏫 선생님 설정</button><div class="small">시간 제한, 교환, 순위표, 동전과 값, 라이벌, 임무, 출석, 희귀 바르미를 모두 여기서 정해요.</div></div>
+ pageWrap('⚙️ 설정',`<div class="card"><a class="btn w sm" target="_top" href="https://sslimgh.github.io/hub/" style="display:block;text-align:center;text-decoration:none">🏠 입구로 가기</a></div>${typeof nickCard==='function'?nickCard():''}${muteCard()}<div class="card"><button class="btn sm" onclick="teacherGate()">👩‍🏫 선생님 설정</button><div class="small">시간 제한, 교환, 순위표, 동전과 값, 라이벌, 임무, 출석, 희귀 바르미를 모두 여기서 정해요.</div></div>
  
 ${/[?&]test/.test(location.search)?` <div class="card"><button class="btn w sm" onclick="SV.dayOff++;save();toast('하루가 지났어요. 공책의 틀린 문제가 숲에 나와요')">📅 하루 지나기 (시험용)</button><div class="small">공책의 극복 기능을 시험할 때 써요.</div></div>
  <div class="card"><button class="btn w sm" onclick="SV.items.orb+=5;SV.items.candy+=3;save();toast('구슬 5개, 사탕 3개를 받았어요')">🎁 구슬·사탕 받기 (시험용)</button>`:''}</div>`);
@@ -5971,10 +5971,11 @@ window.__vac={on,V,SNOW,pool};
 <!-- /vacation -->
 <script>
 /* 입구로 가는 버튼: 시작 화면(이름 고르는 화면)에서만 왼쪽 위에 보여요 */
-(function(){var b=document.createElement('a');b.id='hubBack';b.href='https://sslimgh.github.io/4/hub/';b.textContent='\uD83C\uDFE0 입구로';
-b.style.cssText='position:fixed;left:10px;top:max(10px,env(safe-area-inset-top));z-index:9990;display:none;padding:9px 16px;border-radius:999px;background:#0f1b3d;color:#f4ecd8;border:2px solid #d9b45e;font:700 16px/1 sans-serif;text-decoration:none;box-shadow:0 3px 10px rgba(0,0,0,.4)';
-document.body.appendChild(b);var K=/모험 시작|이 친구와 출발|체험 시작/;
-function chk(){var on=false,bs=document.querySelectorAll('button,.btn');for(var i=0;i<bs.length;i++){var x=bs[i];if(x.offsetParent!==null&&K.test(x.textContent||'')){on=true;break}}b.style.display=on?'block':'none'}
+(function(){if(window.top!==window)return;var b=document.createElement('a');b.id='hubBack';b.href='https://sslimgh.github.io/hub/';try{if(matchMedia('(display-mode: standalone)').matches)b.target='_blank'}catch(e){}
+var BIG='position:fixed;left:10px;top:max(10px,env(safe-area-inset-top));z-index:9990;display:block;padding:9px 16px;border-radius:999px;background:#0f1b3d;color:#f4ecd8;border:2px solid #d9b45e;font:700 16px/1 sans-serif;text-decoration:none;box-shadow:0 3px 10px rgba(0,0,0,.4)';
+var SM='position:fixed;left:8px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:9990;display:block;width:40px;height:40px;line-height:36px;text-align:center;border-radius:50%;background:#0f1b3d;color:#f4ecd8;border:2px solid #d9b45e;font-size:20px;text-decoration:none;box-shadow:0 3px 10px rgba(0,0,0,.4);opacity:.92';
+b.style.cssText=SM;b.textContent='\uD83C\uDFE0';b.title='입구로';document.body.appendChild(b);var K=/모험 시작|이 친구와 출발|체험 시작/,mode='';
+function chk(){var on=false,bs=document.querySelectorAll('button,.btn');for(var i=0;i<bs.length;i++){var x=bs[i];if(x.offsetParent!==null&&K.test(x.textContent||'')){on=true;break}}var m=on?'big':'sm';if(m!==mode){mode=m;b.style.cssText=on?BIG:SM+';display:none';b.textContent='\uD83C\uDFE0 입구로'}}
 setInterval(chk,900);setTimeout(chk,300)})();
 </script>
 </body></html>
