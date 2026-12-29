@@ -7,7 +7,7 @@
 /* ===== 앱 연결 블록 =====
    GAME_API: Apps Script 웹 앱 주소 (배포 → 배포 관리에서 복사). 주소가 바뀌면 이 줄만 고치면 돼요. */
 var GAME_API = 'https://script.google.com/macros/s/AKfycbyIZFRfFzw1CxQVlUGipbgrTUoXPoOvkNB-Zo5Yp3ha5YIlCOwdy7ix9xaSQrDFasDo/exec';
-var APP_BUILD = '2026-12-29';
+var APP_BUILD = '2026-12-30';
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
  var had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!window.__rl){window.__rl=1;location.reload()}})}
 </script>
@@ -2636,7 +2636,7 @@ titleScr=function(){
  if(!ONLINE){KEY='bgproto1';_titleScr();if(/github\.io$/.test(location.hostname))$('#title').insertAdjacentHTML('afterbegin','<div class="card small" style="color:#c0392b">⚠️ 선생님: index.html 맨 위 GAME_API 줄에 Apps Script 웹 앱 주소를 넣지 않아서, 지금은 저장이 안 되는 시험판으로 열렸어요.</div>');return}
  const u=ls.get('bg_user');if(!$('#title').classList.contains('on'))LG.needPw=false;
  if(AUTO.g&&!AUTO.u&&!USER){AUTO.g='';guestGo();return}
- if(AUTO.u&&!USER&&!(u&&u.name===AUTO.u&&u.cls===AUTO.c)){loginName(AUTO.c,AUTO.u);return}
+ if(AUTO.u&&!USER&&!(u&&u.name===AUTO.u&&u.cls===AUTO.c)){if(/^0번/.test(AUTO.u)){if(!AUTO.t){AUTO.t=1;LG.cls=AUTO.c||LG.cls;setTimeout(()=>{if(USER||!$('#inN'))return;LG.needPw=true;$('#inN').value='0';$('#inM').value=AUTO.u.replace(/^0번\s*/,'');const w=$('#pwRow');if(w){w.style.display='';$('#inP').placeholder='🔒 선생님 비밀번호';$('#inP').focus()}toast('선생님은 비밀번호만 넣고 「모험 시작」을 눌러요',2600)},0)}}else{loginName(AUTO.c,AUTO.u);return}}
  const L=ls.get('bg_cls')||[];if(!LG.cls)LG.cls=(u&&u.cls)||(L.length===1?L[0]:'');
  const me=u&&u.name?u:null;const REC=lgRecent();if(!LG.heroSet&&REC[0]&&REC[0].hero&&HEROES.some(h=>h[0]===REC[0].hero))pickHero=REC[0].hero;
  $('#title').innerHTML=`<div class="lg">
@@ -3515,7 +3515,7 @@ function spawn(k,vx,vy,vw,vh){const T=TS;
 function dust(){try{const k=stepKind();if(k==='s_wood')return;const T=TS,x=M.px*T+T/2,y=M.py*T+T*.92;
  for(let i=0;i<(k==='s_sand'?4:3);i++)PT.push({t:k==='s_grass'?'blade':'puff',x:x+R(-.25,.25)*T,y:y+R(-.05,.05)*T,vx:R(-.4,.4)*T,vy:-R(.2,.5)*T,l:.45,L:.45,c:k==='s_sand'?'#e8c98a':k==='s_stone'?'#c9c3b8':'#7cc35a'})}catch(e){}}
 function draw(){if(!cx||!M)return;const now=performance.now(),dt=Math.min(.05,(now-(last||now))/1000);last=now;const T=TS,vx=camX,vy=camY,vw=cv.width,vh=cv.height;
- if(CFG.fxAmb&&!busy){const k=KIND(),rate={forest:1.6,village:1.2,water:4,cave:.9,desert:6,castle:3,town:.8}[k]||0;if(Math.random()<rate*dt&&PT.length<70)spawn(k,vx,vy,vw,vh)}
+ if(CFG.fxAmb&&!busy&&!(window.bgLite&&bgLite())){const k=KIND(),rate={forest:1.6,village:1.2,water:4,cave:.9,desert:6,castle:3,town:.8}[k]||0;if(Math.random()<rate*dt&&PT.length<70)spawn(k,vx,vy,vw,vh)}
  cx.save();
  for(let i=PT.length-1;i>=0;i--){const p=PT[i];p.l-=dt;if(p.l<=0||p.x<vx-T*2||p.x>vx+vw+T*2||p.y>vy+vh+T*2||p.y<vy-T*3){PT.splice(i,1);continue}
   if(p.vx!=null){p.x+=p.vx*dt;p.y+=p.vy*dt}
@@ -5798,7 +5798,7 @@ if(CFG_DEF.fxLv===undefined)CFG_DEF.fxLv=1;if(CFG.fxLv===undefined)CFG.fxLv=1;
 CFG_INFO.push(['fxLv','전투 효과 (0 예전처럼, 1 보통, 2 화려)','n','기술이 날아가 맞고 화면이 살짝 움직여요. 아이가 어지러워하거나 기기가 느리면 0으로 바꿔요.',0,2]);
 CFG_INFO.push(['fxSig','아주 희귀·전설 바르미 전용 기술','b','17마리가 저마다 다른 기술을 써요. 끄면 속성별 기술만 나와요. (전투 효과가 0이면 나오지 않아요)']);
 const calm=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)');
-const lv=()=>calm&&calm.matches?0:Math.max(0,Math.min(2,+CFG.fxLv||0));
+const lv=()=>(calm&&calm.matches)||(window.bgLite&&bgLite())?0:Math.max(0,Math.min(2,+CFG.fxLv||0));
 const rnd=(a,b)=>a+Math.random()*(b-a),lerp=(a,b,k)=>a+(b-a)*k,ease=k=>k*k*(3-2*k),wait=ms=>new Promise(r=>setTimeout(r,ms));
 const COL={'받침':['#c9a06b','#8d6b45','#e8d3a8'],'소리':['#9be7a0','#7fe0ff','#ffffff'],'낱말':['#ffb867','#e0893a','#fff1d8'],'띄어쓰기':['#ffe07a','#d4a020','#fff7d0'],'문장':['#c7a8ff','#8a6ad8','#ffffff']};
 let cv,g,W=0,H=0,U=1,parts=[],shots=[],rings=[],texts=[],beam=null,sig=null,flashA=0,raf=0,last=0,freeze=0;
@@ -5961,7 +5961,7 @@ const nt0=npcTalk;npcTalk=function(id){const s=SNOW.find(x=>x.id===id);if(!s)ret
 const c=document.createElement('canvas');c.id='snowC';$('#cv').after(c);const g=c.getContext('2d');let F=[],run=0;
 function fall(){if(!run)return;const W=c.width,H=c.height;g.clearRect(0,0,W,H);g.fillStyle='rgba(225,238,255,.16)';g.fillRect(0,0,W,H);g.fillStyle='#fff';g.strokeStyle='rgba(120,160,210,.6)';
  for(const f of F){f.y+=f.s;f.x+=Math.sin(f.y/30)*.4;if(f.y>H)f.y=-4;g.beginPath();g.arc(f.x,f.y,f.r,0,7);g.fill();g.stroke()}requestAnimationFrame(fall)}
-setInterval(()=>{try{if(!SV)return;place();const want=on()&&CFG.vacSnow&&SV.area==='village'&&$('#mapS').classList.contains('on');
+setInterval(()=>{try{if(!SV)return;place();const want=on()&&CFG.vacSnow&&!(window.bgLite&&bgLite())&&SV.area==='village'&&$('#mapS').classList.contains('on');
  if(want&&(c.width!==c.clientWidth||c.height!==c.clientHeight||!run)){c.style.display='block';c.width=c.clientWidth||innerWidth;c.height=c.clientHeight||innerHeight;
   F=Array.from({length:60},()=>({x:Math.random()*c.width,y:Math.random()*c.height,r:1.2+Math.random()*2.4,s:.4+Math.random()}));if(!run){run=1;fall()}}
  else if(!want&&run){run=0;c.style.display='none'}}catch(e){}},400);
@@ -5969,6 +5969,30 @@ window.__vac={on,V,SNOW,pool};
 })();
 </script>
 <!-- /vacation -->
+<script>
+/* ===== 2026-12-29-2 : 큰 화면 · 지금 저장 · 가벼운 화면 · 기록 인쇄 ===== */
+(function(){
+if(CFG_DEF.liteOk===undefined)CFG_DEF.liteOk=true;if(CFG.liteOk===undefined)CFG.liteOk=true;
+CFG_INFO.push(['liteOk','학생이 「가벼운 화면」 고르기','b','켜면 휴대폰이 느린 학생이 설정에서 자기 화면만 가볍게 바꿀 수 있어요. 풍경과 전투 효과가 줄고 문제와 기록은 같아요.']);
+const lite=()=>{try{return !!(CFG.liteOk&&SV&&SV.set&&SV.set.lite)}catch(e){return false}};window.bgLite=lite;
+window.bgFull=()=>{try{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement){(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}const f=e.requestFullscreen||e.webkitRequestFullscreen;if(!f){toast('이 기기에서는 큰 화면을 쓸 수 없어요');return}const p=f.call(e);if(p&&p.catch)p.catch(()=>toast('큰 화면으로 바꾸지 못했어요'))}catch(e){}};
+window.bgSaveNow=b=>{if(!canSync()){toast('지금은 저장할 수 없어요');return}if(b)b.disabled=true;save();const go=()=>syncNow(true).then(()=>{if(b)b.disabled=false;toast(NET.st==='ok'?'☁️ 저장했어요!':'아직 저장하지 못했어요. 저절로 다시 해요',2500)});
+ if(NET.busy){let n=0;const t=setInterval(()=>{if(!NET.busy||++n>40){clearInterval(t);go()}},200)}else go()};
+const ss=setScr;setScr=function(){ss.apply(this,arguments);if(!SV)return;const p=$('#page');if(!p||p.querySelector('#bgx'))return;
+ const h=`<div class="card" id="bgx"><div style="font-size:17px;margin-bottom:6px">📱 화면과 저장</div><div class="grid2"><button class="btn w sm" onclick="bgFull()">⛶ 큰 화면</button>${canSync()?'<button class="btn w sm" onclick="bgSaveNow(this)">☁️ 지금 저장</button>':''}</div>
+ ${CFG.liteOk?`<label style="font-size:17px;display:block;margin-top:10px"><input type="checkbox" ${SV.set&&SV.set.lite?'checked':''} onchange="SV.set.lite=this.checked?1:0;save();toast(this.checked?'가벼운 화면으로 바꿨어요':'보통 화면으로 바꿨어요')"> 🪶 가벼운 화면</label><div class="small">화면이 느리거나 어지러우면 켜요. 움직이는 풍경과 전투 효과가 줄어요.</div>`:''}</div>`;
+ const c=p.querySelector('.card');c?c.insertAdjacentHTML('beforebegin',h):p.insertAdjacentHTML('beforeend',h)};
+/* 🖨️ 선생님: 학생 기록 인쇄 */
+function printHtml(t,b){const f=document.createElement('iframe');f.style.cssText='position:fixed;right:0;bottom:0;width:0;height:0;border:0';document.body.append(f);const d=f.contentWindow.document;d.open();
+ d.write(`<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>${esc(t)}</title><style>@page{size:A4;margin:14mm}body{font-family:'Malgun Gothic','Noto Sans KR',sans-serif;font-size:11pt;color:#111}h1{font-size:16pt;margin:0 0 2mm}p.d{color:#555;margin:0 0 5mm}h2{font-size:12.5pt;margin:6mm 0 2mm}table{border-collapse:collapse;width:100%}th,td{border:1px solid #888;padding:1.6mm 2mm;text-align:center;font-size:10pt}th{background:#eef3ee}td:first-child{text-align:left}tr{page-break-inside:avoid}li{margin:1mm 0}</style></head><body><h1>${esc(t)}</h1><p class="d">${esc(USER.cls)} · ${new Date().toLocaleDateString('ko-KR')} 인쇄</p>${b}</body></html>`);d.close();window.__lastPrint=d.documentElement.outerHTML;
+ setTimeout(()=>{try{f.contentWindow.focus();f.contentWindow.print()}catch(e){toast('인쇄하지 못했어요')}setTimeout(()=>f.remove(),60000)},400)}
+window.bgPrintAll=()=>{const S=TD.students.slice().sort((a,b)=>(parseInt(a.name)||0)-(parseInt(b.name)||0));printHtml('바른글 원정대 학생 기록',`<table><tr><th>이름</th><th>마지막 접속</th><th>도감</th><th>진화</th><th>배지</th><th>맞힘/푼 문제</th><th>정답률</th><th>등급</th><th>출석</th></tr>${S.map(s=>`<tr><td>${esc(s.name)}</td><td>${esc(s.last)}</td><td>${s.caught}</td><td>${s.evo}</td><td>${s.badges}</td><td>${s.ok}/${s.ok+s.ng}</td><td>${s.acc}%</td><td>${esc(s.grade)}</td><td>${s.days}일</td></tr>`).join('')}</table>`)};
+const t0=tStudents;tStudents=function(){t0.apply(this,arguments);const x=document.querySelector('#page .tscroll');if(x)x.insertAdjacentHTML('beforebegin','<button class="btn w sm" id="bgpr" onclick="bgPrintAll()">🖨️ 학생 기록 인쇄</button>')};
+window.bgPrintOne=name=>{rpc('adminStudent',[USER.tk,name]).then(r=>{if(!r||r.none){toast('아직 기록이 없어요');return}const lg=r.log||{},R=Object.keys(RULES).map(k=>{const L=(r.mast||{})[k]||[];return [RULES[k],L.length,L.filter(x=>x).length]}).filter(x=>x[1]),N=(r.notes||[]).filter(n=>n.st<2).slice(-20),ok=lg.ok||0,n=ok+(lg.ng||0);
+ printHtml(name+' 바른글 원정대 기록',`<p>푼 문제 ${n}개 · 맞힌 문제 ${ok}개 · 정답률 ${n?Math.round(ok/n*100):0}% · 데려온 바르미 ${Object.keys(r.dex||{}).filter(k=>r.dex[k].caught&&k!=='k0').length}마리 · 배지 ${Object.keys(r.subB||{}).length}개</p><h2>규칙별 최근 정답</h2>${R.length?`<table><tr><th>맞춤법 규칙</th><th>최근 푼 문제</th><th>맞힌 문제</th><th>정답률</th></tr>${R.map(x=>`<tr><td>${esc(x[0])}</td><td>${x[1]}</td><td>${x[2]}</td><td>${Math.round(x[2]/x[1]*100)}%</td></tr>`).join('')}</table>`:'<p>아직 없어요.</p>'}<h2>다시 볼 문장</h2>${N.length?`<ul>${N.map(x=>`<li>${esc(qText(x.q))}${x.st===1?' (고침)':''}</li>`).join('')}</ul>`:'<p>없어요.</p>'}`)}).catch(()=>toast('불러오지 못했어요'))};
+const s1=tStudent;tStudent=function(name){const r=s1.apply(this,arguments);let n=0;const t=setInterval(()=>{const c=document.querySelector('#ov .card');if(c&&c.textContent.includes(name)&&c.querySelector('.dexh')){clearInterval(t);if(!c.querySelector('.bgp1')){const b=document.createElement('button');b.className='btn w sm bgp1';b.textContent='🖨️ 이 학생 기록 인쇄';b.onclick=()=>bgPrintOne(name);c.querySelector('.dexh').before(b)}}else if(++n>60)clearInterval(t)},150);return r};
+})();
+</script>
 <script>
 /* 입구로 가는 버튼: 시작 화면(이름 고르는 화면)에서만 왼쪽 위에 보여요 */
 (function(){if(window.top!==window)return;var b=document.createElement('a');b.id='hubBack';b.href='https://sslimgh.github.io/hub/';try{if(matchMedia('(display-mode: standalone)').matches)b.target='_blank'}catch(e){}
